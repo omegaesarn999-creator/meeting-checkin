@@ -162,7 +162,7 @@
   async function load() {
     var r = await call("admin_dashboard", { p_meeting_id: viewId });
     if (!r) return false;
-    if (!W || tab === "settings") { var w = await call("admin_warnings"); if (w) W = w; }
+    var w = await call("admin_warnings"); if (w) W = w;
     D = r; $("title").textContent = D.settings.org_name; render(); return true;
   }
   function logout(msg) {
@@ -243,6 +243,15 @@
     sel.onchange = function () { if (sel.value) act("admin_set_attendance", { p_meeting_id: D.meeting.id, p_member_id: memberId, p_status: sel.value }, "บันทึกแล้ว"); };
     return sel;
   }
+  // คนขาด: ผู้ดูแลยืนยันอีกครั้ง — เปลี่ยนเป็นลา หรือยืนยันขาดแล้วส่งจดหมายเตือน
+  function absentButtons(r) {
+    if (r.status !== "absent") return null;
+    var mid = D.meeting.id;
+    var w = ((W && W.list) || []).filter(function (x) { return x.member_id === r.member_id && x.meeting_id === mid && !x.sent_at; })[0];
+    return h("div", { class: "row", style: "margin-bottom:6px" }, [
+      h("button", { class: "small", text: "📝 เปลี่ยนเป็นลา", onclick: function () { if (confirm("เปลี่ยน " + r.name + " จาก “ขาด” เป็น “ลา”?\nจะไม่นับเป็นขาด และจดหมายเตือนที่ยังไม่ส่งจะถูกยกเลิก")) act("admin_set_attendance", { p_meeting_id: mid, p_member_id: r.member_id, p_status: "excused" }, "เปลี่ยนเป็นลาแล้ว"); } }),
+      w ? h("button", { class: "small danger", text: "ยืนยันขาด · ส่งจดหมายฉบับที่ " + w.level, onclick: async function () { if (confirm("ยืนยันว่า " + r.name + " ขาดประชุม และส่งจดหมายเตือนฉบับที่ " + w.level + " เข้ากลุ่ม LINE?")) watchLine(await act("admin_send_warning", { p_id: w.id })); } }) : null]);
+  }
   function renderToday() {
     var box = $("tab-today"), m = D.meeting, kids = [];
     box.textContent = "";
@@ -271,7 +280,7 @@
     if (open && !m.opened_at) head.appendChild(h("button", { class: "big go", text: "▶ เปิดประชุม (หลังจากนี้นับเป็นมาสาย)", onclick: function () { if (confirm("ยืนยันเปิดประชุมตอนนี้?\nคนที่สแกนหลังจากนี้จะนับเป็นมาสาย")) act("admin_open_meeting", {}, "เปิดประชุมแล้ว"); } }));
     var actions = h("div", { class: "row", style: "margin-top:12px" });
     if (open && m.opened_at) actions.appendChild(h("button", { class: "small", text: "ยกเลิกการกดเปิดประชุม", onclick: function () { if (confirm("ยกเลิกการกดเปิดประชุม และคำนวณสถานะสายใหม่?")) act("admin_undo_open", { p_meeting_id: m.id }, "ยกเลิกแล้ว"); } }));
-    if (open) actions.appendChild(h("button", { text: "ปิดรอบและส่งรายงานตอนนี้", onclick: async function () { if (confirm("ปิดรอบตอนนี้?\nคนที่ยังไม่เช็คอินจะถูกบันทึกเป็น “ขาด” และส่งรายงานพร้อมจดหมายเตือนเข้า LINE")) watchLine(await act("admin_finalize", { p_meeting_id: m.id, p_send: true }, "ปิดรอบแล้ว")); } }));
+    if (open) actions.appendChild(h("button", { text: "ปิดรอบและส่งรายงานตอนนี้", onclick: async function () { if (confirm("ปิดรอบตอนนี้?\nคนที่ยังไม่เช็คอินจะถูกบันทึกเป็น “ขาด” และส่งรายงานเข้า LINE\n(จดหมายเตือนยังไม่ส่ง — รอผู้ดูแลยืนยันขาด/เปลี่ยนเป็นลาในรายการด้านล่าง)")) watchLine(await act("admin_finalize", { p_meeting_id: m.id, p_send: true }, "ปิดรอบแล้ว")); } }));
     if (!open) actions.appendChild(h("button", { text: "ส่งรายงานเข้า LINE อีกครั้ง", onclick: async function () { watchLine(await act("admin_send_report", { p_meeting_id: m.id })); } }));
     actions.appendChild(h("button", { text: "ดูตัวอย่างรายงาน", onclick: async function () { var t = await call("admin_report_preview", { p_meeting_id: m.id }); if (t) { $("preview").textContent = t; $("previewCard").classList.remove("hidden"); } } }));
     actions.appendChild(h("button", { class: "small danger", text: "ลบรอบนี้", onclick: function () { if (confirm("ลบรอบประชุมนี้พร้อมข้อมูลเช็คอินทั้งหมดของรอบ?\nการลบย้อนกลับไม่ได้")) { var id = m.id; viewId = null; act("admin_delete_meeting", { p_meeting_id: id }, "ลบแล้ว"); } } }));
@@ -298,7 +307,7 @@
           h("td", { class: "num", text: r.checked_at ? String(++n) : "" }), h("td", { text: r.name }), h("td", { text: r.checked_at ? hhmm(r.checked_at) : "-" }),
           h("td", {}, [h("span", { class: "chip st-" + r.status, text: ST[r.status] + (r.status === "late" && r.late_minutes ? " " + r.late_minutes + " นาที" : "") }), r.edited ? " ✎" : ""]),
           h("td", { class: "num", text: r.distance_m === null ? "-" : String(r.distance_m) }),
-          h("td", {}, [statusSelect(r.member_id, r.status)])]);
+          h("td", {}, [absentButtons(r), statusSelect(r.member_id, r.status)])]);
       }))])])]));
 
     if (D.pending.length) kids.push(h("div", { class: "card" }, [h("h2", { text: (open ? "ยังไม่เช็คอิน (" : "ไม่มีรายการ (") + D.pending.length + ")" }), h("div", { class: "tablewrap" }, [h("table", {}, [
