@@ -325,8 +325,13 @@
     ]));
 
     var checked = rows.filter(function (r) { return r.checked_at && (r.status === "ontime" || r.status === "late"); });
-    kids.push(h("div", { class: "card" }, [h("h2", { text: "🏆 มาเช้าสุด 3 อันดับแรก" }),
-      checked.length ? h("div", { class: "top3" }, checked.slice(0, 3).map(function (r, i) { return h("div", {}, [h("b", { text: ["🥇", "🥈", "🥉"][i] + " " + r.name }), hhmm(r.checked_at) + " น."]); })) : h("p", { class: "muted", text: "ยังไม่มีผู้เช็คอิน" })]));
+    var starT = D.settings.star_time || "06:30";
+    var stars = checked.filter(function (r) { return hhmm(r.checked_at).slice(0, 5) <= starT; });
+    kids.push(h("div", { class: "card" }, [h("h2", { text: "🏆 ถ้วยรางวัล 3 อันดับแรก" }),
+      checked.length ? h("div", { class: "top3" }, checked.slice(0, 3).map(function (r, i) { return h("div", {}, [h("b", { text: ["🥇", "🥈", "🥉"][i] + " ที่ " + (i + 1) + " " + r.name }), hhmm(r.checked_at) + " น."]); })) : h("p", { class: "muted", text: "ยังไม่มีผู้เช็คอิน" }),
+      h("h2", { text: "⭐ ดาวมาเช้า — ถึงไม่เกิน " + starT + " น. (" + stars.length + " คน)", style: "margin-top:18px" }),
+      stars.length ? h("div", { class: "row" }, stars.map(function (r) { return h("span", { class: "chip st-ontime", text: "⭐ " + r.name + " " + hhmm(r.checked_at).slice(0, 5) }); })) : h("p", { class: "muted", text: "ยังไม่มีใครมาถึงก่อน " + starT + " น." }),
+      h("p", { class: "muted", style: "margin:10px 0 0", text: "รายงานรางวัลนี้ส่งเข้ากลุ่ม LINE เป็นการ์ดแยก พร้อมรายงานสรุปตอนปิดรอบ · ดาวนับสะสมรายคน" })]));
 
     var n = 0;
     kids.push(h("div", { class: "card" }, [h("h2", { text: "รายการเช็คอิน (" + rows.length + ")" }), h("div", { class: "tablewrap" }, [h("table", {}, [
@@ -459,6 +464,7 @@
         f("s_open", "เริ่มสแกนได้ตั้งแต่", "time", s.checkin_open_time),
         f("s_start", "เวลาเริ่มประชุม (หลังจากนี้ = สาย)", "time", s.start_time),
         f("s_report", "เวลาปิดรับ + ส่งรายงาน", "time", s.report_time),
+        f("s_star", "⭐ ได้ดาวถ้ามาถึงไม่เกิน", "time", s.star_time || "06:30"),
         f("s_lpa", "สายกี่ครั้ง = ขาด 1 ครั้ง", "number", s.late_per_absence, { min: 1 }),
         f("s_lim", "ขาดกี่ครั้ง = โทษสูงสุด", "number", s.absence_limit, { min: 1 }),
         f("s_from", "เริ่มนับสะสมตั้งแต่วันที่ (เว้นว่าง = ทั้งหมด)", "date", s.count_from)]),
@@ -478,7 +484,7 @@
       h("div", { class: "row", style: "margin-top:16px" }, [h("button", { class: "primary", text: "บันทึกการตั้งค่า", onclick: async function () {
         var lat = $("s_lat").value, lng = $("s_lng").value;
         if ((lat === "") !== (lng === "")) return toast("กรุณาใส่ทั้งละติจูดและลองจิจูด");
-        await act("admin_save_settings", { p: { org_name: $("s_org").value, meeting_dow: +$("s_dow").value, checkin_open_time: $("s_open").value, start_time: $("s_start").value, report_time: $("s_report").value,
+        await act("admin_save_settings", { p: { org_name: $("s_org").value, meeting_dow: +$("s_dow").value, checkin_open_time: $("s_open").value, start_time: $("s_start").value, report_time: $("s_report").value, star_time: $("s_star").value,
           late_per_absence: +$("s_lpa").value, absence_limit: +$("s_lim").value, count_from: $("s_from").value,
           site_lat: lat === "" ? null : +lat, site_lng: lng === "" ? null : +lng, radius_m: +$("s_rad").value } }, "บันทึกแล้ว");
       } }), h("span", { class: "muted", text: "การเปลี่ยนเวลามีผลกับรอบประชุมถัดไป" })])
