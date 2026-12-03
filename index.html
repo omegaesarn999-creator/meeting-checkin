@@ -25,6 +25,9 @@
   .seg { display:flex; gap:6px; background:#eef1f8; border-radius:12px; padding:4px; margin-bottom:16px; }
   .seg button { flex:1; background:transparent; color:var(--muted); padding:10px 8px; font-size:1rem; border-radius:9px; }
   .seg button.on { background:#fff; color:var(--brand); box-shadow:0 1px 3px rgba(20,33,61,.15); }
+  .oa { display:block; margin-top:16px; background:#06c755; color:#fff; text-decoration:none; font-weight:700; font-size:1.1rem; border-radius:12px; padding:15px 12px; box-shadow:0 2px 6px rgba(6,199,85,.35); animation:pop .5s ease-out; }
+  @keyframes pop { from { transform:scale(.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .seg button { font-size:.95rem; padding:10px 4px; }
   #paneVisitor label { display:block; font-size:.9rem; color:var(--muted); margin-bottom:4px; }
   #paneVisitor input { width:100%; font:inherit; padding:12px 14px; border:1px solid var(--line); border-radius:12px; margin-bottom:12px; }
   .names { max-height:46vh; overflow:auto; border:1px solid var(--line); border-radius:12px; }
@@ -59,7 +62,14 @@
   <section id="pick" class="card hidden">
     <div class="seg" role="tablist">
       <button id="segMember" class="on" role="tab">👤 สมาชิก</button>
+      <button id="segSub" role="tab">🔄 ส่งซัพ</button>
       <button id="segVisitor" role="tab">🤝 Visitor</button>
+    </div>
+    <div id="paneSub" class="hidden">
+      <h3>ส่งซัพ (ตัวแทนเข้าประชุมแทนสมาชิก)</h3>
+      <p class="note" style="text-align:left;margin:0 0 10px">ตัวแทนเลือกชื่อสมาชิกที่มาแทน ระบบจะบันทึกว่าสมาชิกคนนั้น “ส่งซัพ” และไม่ผูกมือถือเครื่องนี้</p>
+      <input type="search" id="qSub" placeholder="พิมพ์ค้นหาชื่อสมาชิกที่มาแทน" autocomplete="off">
+      <div class="names" id="namesSub"></div>
     </div>
     <div id="paneMember">
       <h3>เลือกชื่อของคุณ (ครั้งแรกครั้งเดียว)</h3>
@@ -68,22 +78,30 @@
       <p class="note">ชื่อจะผูกกับมือถือเครื่องนี้ ครั้งต่อไปสแกนแล้วเช็คอินได้ทันที</p>
     </div>
     <div id="paneVisitor" class="hidden">
-      <h3>ลงชื่อ Visitor (ผู้มาเยือน)</h3>
-      <label for="vName">ชื่อ-นามสกุล *</label>
-      <input type="text" id="vName" maxlength="80" autocomplete="name">
-      <label for="vBiz">ธุรกิจ / อาชีพ</label>
+      <h3 style="font-size:1.25rem;text-align:center;margin-bottom:2px">🙏 ยินดีต้อนรับสู่ BNI Empower</h3>
+      <p class="note" style="margin:0 0 14px">กรุณากรอกข้อมูลเพื่อลงทะเบียน Visitor</p>
+      <label for="vFirst">ชื่อ *</label>
+      <input type="text" id="vFirst" maxlength="60" autocomplete="given-name">
+      <label for="vNick">ชื่อเล่น</label>
+      <input type="text" id="vNick" maxlength="40" autocomplete="nickname">
+      <label for="vLast">นามสกุล *</label>
+      <input type="text" id="vLast" maxlength="60" autocomplete="family-name">
+      <label for="vBiz">ชื่อบริษัท</label>
       <input type="text" id="vBiz" maxlength="120" autocomplete="organization">
-      <label for="vPhone">เบอร์โทร (ไม่บังคับ)</label>
-      <input type="tel" id="vPhone" maxlength="30" autocomplete="tel">
-      <label for="vInv">สมาชิกที่เชิญมา</label>
-      <input type="text" id="vInv" maxlength="80" autocomplete="off">
-      <button class="primary" id="vBtn" style="margin-top:6px">เช็คอิน Visitor</button>
+      <label for="vPhone">เบอร์ติดต่อ *</label>
+      <input type="tel" id="vPhone" maxlength="30" autocomplete="tel" inputmode="tel">
+      <label for="vLine">LINE ID</label>
+      <input type="text" id="vLine" maxlength="60" autocomplete="off" autocapitalize="none">
+      <label for="vInv">ใครเชิญมา</label>
+      <input type="text" id="vInv" maxlength="80" autocomplete="off" list="memberList" placeholder="พิมพ์ชื่อสมาชิกที่เชิญ">
+      <datalist id="memberList"></datalist>
+      <button class="primary" id="vBtn" style="margin-top:6px">ส่งข้อมูล</button>
       <p class="note" id="vMsg"></p>
     </div>
   </section>
 
   <section id="confirm" class="card hidden">
-    <div class="who">ยืนยันว่าคุณคือ<br><b id="confirmName"></b></div>
+    <div class="who"><span id="confirmLabel">ยืนยันว่าคุณคือ</span><br><b id="confirmName"></b></div>
     <button class="primary" id="confirmBtn">ใช่ เช็คอินเลย</button>
     <button class="ghost" id="backBtn">ไม่ใช่ เลือกใหม่</button>
   </section>
@@ -98,6 +116,8 @@
     <h2 id="rTitle"></h2>
     <div class="big" id="rBig"></div>
     <div id="rText"></div>
+    <a id="rLink" class="oa hidden" href="https://lin.ee/YtyLpif" target="_blank" rel="noopener">➕ เพิ่มเพื่อน LINE BNI Empower</a>
+    <div id="rLinkNote" class="note hidden" style="margin-top:8px;color:inherit">กดเพิ่มเพื่อนเพื่อรับข่าวสารและการติดต่อจากทีมงาน</div>
   </section>
   <button class="ghost hidden" id="retryBtn">ลองอีกครั้ง</button>
   <p class="note" style="margin-top:18px"><a href="howto.html" style="color:var(--brand);font-weight:600">📖 วิธีเช็คอิน (คู่มือภาพ)</a></p>
@@ -108,7 +128,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var TZ = "Asia/Bangkok";
-  var device, state, pickedId = null, offset = 0, pos = null;
+  var device, state, pickedId = null, pickMode = "member", curMode = "member", offset = 0, pos = null;
 
   function getDevice() {
     var k = "mc_device", v = null;
@@ -129,8 +149,10 @@
     $("result").className = "card result " + kind;
     $("rIcon").textContent = icon; $("rTitle").textContent = title; $("rBig").textContent = big || ""; $("rText").textContent = text || "";
     $("retryBtn").classList.toggle("hidden", !retry);
+    $("rLink").classList.add("hidden"); $("rLinkNote").classList.add("hidden");
   }
   function showCheckin(c, name) {
+    if (c.status === "sub") return result("ok", "🔄", "บันทึกว่าส่งซัพแล้ว", c.checked_at ? hhmm(c.checked_at) + " น." : "", name + " · มีตัวแทนเข้าประชุมแทน");
     var t = hhmm(c.checked_at || new Date());
     if (c.status === "ontime") result("ok", "✅", "เช็คอินสำเร็จ — ตรงเวลา", t + " น.", name + (c.rank ? " · มาเป็นคนที่ " + c.rank : "") + (c.rank && c.rank <= 3 ? " 🏆" : ""));
     else if (c.status === "late") result("late", "⏰", "เช็คอินแล้ว — มาสาย", c.checked_at ? t + " น." : "", name + (c.late_minutes ? " · สาย " + c.late_minutes + " นาที" : ""));
@@ -143,11 +165,29 @@
     (state.members || []).filter(function (m) { return !q || m.name.toLowerCase().indexOf(q) >= 0; }).forEach(function (m) {
       var b = document.createElement("button");
       b.textContent = m.name;
-      b.onclick = function () { pickedId = m.id; $("confirmName").textContent = m.name; show("confirm"); };
+      b.onclick = function () { pickedId = m.id; pickMode = "member"; $("confirmLabel").textContent = "ยืนยันว่าคุณคือ"; $("confirmBtn").textContent = "ใช่ เช็คอินเลย"; $("confirmName").textContent = m.name; show("confirm"); };
       box.appendChild(b);
     });
     if (!box.children.length) { var d = document.createElement("div"); d.className = "note"; d.style.padding = "14px"; d.textContent = "ไม่พบชื่อ — หากชื่อคุณหายไป อาจถูกผูกกับเครื่องอื่นแล้ว กรุณาแจ้งผู้ดูแล"; box.appendChild(d); }
   }
+  function renderSub() {
+    var q = $("qSub").value.trim().toLowerCase(), box = $("namesSub");
+    box.textContent = "";
+    (state.all_members || []).filter(function (m) { return !q || m.name.toLowerCase().indexOf(q) >= 0; }).forEach(function (m) {
+      var b = document.createElement("button");
+      b.textContent = m.name;
+      b.onclick = function () { pickedId = m.id; pickMode = "sub"; $("confirmLabel").textContent = "ยืนยันว่าคุณมาเป็นตัวแทน (ซัพ) ของ"; $("confirmBtn").textContent = "ใช่ ส่งซัพ"; $("confirmName").textContent = m.name; show("confirm"); };
+      box.appendChild(b);
+    });
+    if (!box.children.length) { var d = document.createElement("div"); d.className = "note"; d.style.padding = "14px"; d.textContent = "ไม่พบชื่อสมาชิก"; box.appendChild(d); }
+  }
+  async function getPos() {
+    if (!state.needs_location) return { lat: null, lng: null };
+    $("loadingText").textContent = "กำลังตรวจสอบตำแหน่ง… (กรุณากด “อนุญาต”)";
+    if (!pos || Date.now() - pos.t > 60000) { var p = await locate(); pos = { lat: p.coords.latitude, lng: p.coords.longitude, t: Date.now() }; }
+    return pos;
+  }
+  function distText(r) { return (r.distance >= 1000 ? (r.distance / 1000).toFixed(1) + " กม." : r.distance + " ม."); }
 
   function locate() {
     return new Promise(function (resolve, reject) {
@@ -191,47 +231,77 @@
     }
   }
 
-  // ---------- Visitor
-  function setMode(v) {
-    $("segMember").classList.toggle("on", !v); $("segVisitor").classList.toggle("on", v);
-    $("paneMember").classList.toggle("hidden", v); $("paneVisitor").classList.toggle("hidden", !v);
-    if (v) $("vName").focus();
+  // ---------- 3 เมนู: สมาชิก / ส่งซัพ / Visitor
+  function setMode(mode) {
+    curMode = mode;
+    ["Member", "Sub", "Visitor"].forEach(function (k) {
+      var on = mode === k.toLowerCase();
+      $("seg" + k).classList.toggle("on", on); $("pane" + k).classList.toggle("hidden", !on);
+    });
+    if (mode === "sub") renderSub();
   }
-  function showVisitor(name, at) { result("ok", "🤝", "ยินดีต้อนรับ Visitor", hhmm(at || new Date()) + " น.", name + " · เช็คอินเรียบร้อยแล้ว"); }
-  function savedVisitor() {
-    try { var v = JSON.parse(localStorage.getItem("mc_visitor") || "null"); return v && v.day === state.date_text ? v : null; } catch (e) { return null; }
+  function saved(key) {
+    try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v && v.day === state.date_text ? v : null; } catch (e) { return null; }
+  }
+  function remember(key, r) { try { localStorage.setItem(key, JSON.stringify({ day: state.date_text, name: r.name, at: r.checked_at })); } catch (e) {} }
+
+  function showSub(name, at) { result("ok", "🔄", "บันทึกส่งซัพเรียบร้อย", at ? hhmm(at) + " น." : "", "ตัวแทนของ " + name + " · ขอบคุณที่มาร่วมประชุม"); }
+  async function doSub() {
+    show("loading");
+    try {
+      var p;
+      try { p = await getPos(); }
+      catch (e) { return result("bad", "📍", "ไม่ได้รับตำแหน่ง", "", "เปิด GPS และกดอนุญาตตำแหน่ง แล้วลองอีกครั้ง", true); }
+      $("loadingText").textContent = "กำลังบันทึก…";
+      var r = await mcRpc("sub_check_in", { p_device: device, p_member_id: pickedId, p_lat: p.lat, p_lng: p.lng });
+      if (r.ok) { remember("mc_sub", r); return showSub(r.name, r.checked_at); }
+      if (r.error === "too_far" || r.error === "no_location") pos = null;
+      var ST = { ontime: "เช็คอินแล้ว (ตรงเวลา)", late: "เช็คอินแล้ว (มาสาย)", absent: "ถูกบันทึกเป็นขาด", excused: "แจ้งลาไว้แล้ว" };
+      var E = {
+        no_meeting: ["📅", "วันนี้ไม่มีประชุม", "", false],
+        closed: ["🔒", "ปิดรับเช็คอินแล้ว", "เลยเวลาเช็คอินของวันนี้", false],
+        too_early: ["🌙", "ยังไม่เปิดให้เช็คอิน", "เริ่มได้ตั้งแต่ " + (r.open_time || "") + " น.", true],
+        no_location: ["📍", "ไม่ได้รับตำแหน่ง", "เปิด GPS แล้วลองอีกครั้ง", true],
+        too_far: ["📍", "อยู่นอกพื้นที่ประชุม", "ห่างจุดประชุมประมาณ " + distText(r), true],
+        has_status: ["ℹ️", "บันทึกไม่ได้", (r.name || "") + " " + (ST[r.status] || "มีรายการแล้ว") + " — หากไม่ถูกต้องกรุณาแจ้งผู้ดูแล", false],
+        own_name: ["👤", "นี่คือชื่อของคุณเอง", "กรุณาเช็คอินในเมนู “สมาชิก”", false],
+        device_used: ["📱", "มือถือนี้ส่งซัพไปแล้ว", "ส่งซัพแทน " + (r.name || "") + " ในรอบนี้แล้ว (1 เครื่องส่งซัพได้ 1 คน)", false],
+        pick_member: ["👤", "กรุณาเลือกชื่อ", "", true]
+      }[r.error] || ["⚠️", "เกิดข้อผิดพลาด", r.error || "", true];
+      result("bad", E[0], E[1], "", E[2], E[3]);
+    } catch (e) { result("bad", "⚠️", "เชื่อมต่อไม่สำเร็จ", "", "ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง", true); }
+  }
+
+  function showVisitor(name, at) {
+    result("ok", "🙏", "ขอบคุณที่มาร่วมประชุม", hhmm(at || new Date()) + " น.", name + " · ลงทะเบียน Visitor เรียบร้อยแล้ว");
+    $("rLink").classList.remove("hidden"); $("rLinkNote").classList.remove("hidden");
   }
   async function doVisitor() {
-    var name = $("vName").value.trim();
-    if (name.length < 2) { $("vMsg").textContent = "กรุณากรอกชื่อ-นามสกุล"; $("vName").focus(); return; }
+    var f = $("vFirst").value.trim(), l = $("vLast").value.trim(), ph = $("vPhone").value.trim();
+    if (!f) { $("vMsg").textContent = "กรุณากรอกชื่อ"; $("vFirst").focus(); return; }
+    if (!l) { $("vMsg").textContent = "กรุณากรอกนามสกุล"; $("vLast").focus(); return; }
+    if (ph.replace(/\D/g, "").length < 9) { $("vMsg").textContent = "กรุณากรอกเบอร์ติดต่อให้ถูกต้อง"; $("vPhone").focus(); return; }
     $("vMsg").textContent = "";
     show("loading");
     try {
-      var lat = null, lng = null;
-      if (state.needs_location) {
-        $("loadingText").textContent = "กำลังตรวจสอบตำแหน่ง… (กรุณากด “อนุญาต”)";
-        try {
-          if (!pos || Date.now() - pos.t > 60000) { var p = await locate(); pos = { lat: p.coords.latitude, lng: p.coords.longitude, t: Date.now() }; }
-          lat = pos.lat; lng = pos.lng;
-        } catch (e) { show("pick"); setMode(true); $("vMsg").textContent = "ไม่ได้รับตำแหน่ง — เปิด GPS และกดอนุญาต แล้วลองอีกครั้ง"; return; }
-      }
+      var p;
+      try { p = await getPos(); }
+      catch (e) { show("pick"); setMode("visitor"); $("vMsg").textContent = "ไม่ได้รับตำแหน่ง — เปิด GPS และกดอนุญาต แล้วลองอีกครั้ง"; return; }
       $("loadingText").textContent = "กำลังบันทึก…";
-      var r = await mcRpc("visitor_check_in", { p_device: device, p_name: name, p_business: $("vBiz").value, p_phone: $("vPhone").value, p_invited_by: $("vInv").value, p_lat: lat, p_lng: lng });
-      if (r.ok) {
-        try { localStorage.setItem("mc_visitor", JSON.stringify({ day: state.date_text, name: r.name, at: r.checked_at })); } catch (e) {}
-        return showVisitor(r.name, r.checked_at);
-      }
+      var r = await mcRpc("visitor_check_in", { p_device: device, p_first: f, p_last: l, p_nick: $("vNick").value, p_company: $("vBiz").value,
+        p_phone: ph, p_line_id: $("vLine").value, p_invited_by: $("vInv").value, p_lat: p.lat, p_lng: p.lng });
+      if (r.ok) { remember("mc_visitor", r); return showVisitor(r.name, r.checked_at); }
       var M = {
-        no_meeting: "วันนี้ไม่มีประชุม", closed: "ปิดรับเช็คอินของวันนี้แล้ว",
-        too_early: "ยังไม่เปิดให้เช็คอิน เริ่มได้ตั้งแต่ " + (r.open_time || "") + " น.",
+        no_meeting: "วันนี้ไม่มีประชุม", closed: "ปิดรับลงทะเบียนของวันนี้แล้ว",
+        too_early: "ยังไม่เปิดลงทะเบียน เริ่มได้ตั้งแต่ " + (r.open_time || "") + " น.",
         no_location: "ไม่ได้รับตำแหน่ง — เปิด GPS แล้วลองอีกครั้ง",
-        too_far: "อยู่นอกพื้นที่ประชุม (ห่างประมาณ " + (r.distance >= 1000 ? (r.distance / 1000).toFixed(1) + " กม." : r.distance + " ม.") + ")",
-        bad_name: "กรุณากรอกชื่อ-นามสกุล", is_member: "มือถือเครื่องนี้ผูกกับสมาชิกแล้ว กรุณาเช็คอินในช่องสมาชิก",
-        full: "จำนวน Visitor เต็มแล้ว กรุณาแจ้งผู้ดูแล"
+        too_far: "อยู่นอกพื้นที่ประชุม (ห่างประมาณ " + distText(r) + ")",
+        bad_name: "กรุณากรอกชื่อและนามสกุล", bad_phone: "กรุณากรอกเบอร์ติดต่อให้ถูกต้อง",
+        full: "จำนวน Visitor เต็มแล้ว กรุณาแจ้งทีมงาน"
       }[r.error] || ("เกิดข้อผิดพลาด " + (r.error || ""));
       if (r.error === "too_far" || r.error === "no_location") pos = null;
-      show("pick"); setMode(true); $("vMsg").textContent = M;
-    } catch (e) { show("pick"); setMode(true); $("vMsg").textContent = "เชื่อมต่อไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง"; }
+      show("pick"); setMode("visitor"); $("vMsg").textContent = M;
+    } catch (e) { show("pick"); setMode("visitor"); $("vMsg").textContent = "เชื่อมต่อไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง"; }
   }
 
   async function init() {
@@ -243,8 +313,10 @@
     $("org").textContent = state.org_name; document.title = "เช็คอิน " + state.org_name;
     $("date").textContent = "วัน" + state.date_text + " · เริ่มประชุม " + state.start_time + " น.";
     if (state.checkin) return showCheckin(state.checkin, state.me.name);
-    var sv = !state.me && savedVisitor();
+    var sv = !state.me && saved("mc_visitor");
     if (sv) return showVisitor(sv.name, sv.at);
+    var ss = !state.me && saved("mc_sub");
+    if (ss) return showSub(ss.name, ss.at);
     if (state.status === "no_meeting") return result("bad", "📅", "วันนี้ไม่มีประชุม", "", "");
     if (state.status === "closed") return result("bad", "🔒", "ปิดรับเช็คอินแล้ว", "", "เลยเวลาเช็คอินของวันนี้");
     if (state.status === "too_early") return result("late", "🌙", "ยังไม่เปิดให้เช็คอิน", "", "เริ่มเช็คอินได้ตั้งแต่ " + state.open_time + " น.", true);
@@ -270,7 +342,9 @@
         pos = null;
         return result("bad", "📍", "อยู่นอกพื้นที่ประชุม", "", "คุณอยู่ห่างจุดประชุมประมาณ " + (state.distance >= 1000 ? (state.distance / 1000).toFixed(1) + " กม." : state.distance + " ม.") + " (ต้องอยู่ภายใน " + (state.radius >= 1000 ? state.radius / 1000 + " กม." : state.radius + " ม.") + ")", true);
       }
-      renderNames(); show("pick"); setMode(false);
+      var dl = $("memberList"); dl.textContent = "";
+      (state.all_members || []).forEach(function (m) { var o = document.createElement("option"); o.value = m.name; dl.appendChild(o); });
+      renderNames(); show("pick"); setMode("member");
     }
   }
 
@@ -278,13 +352,20 @@
     $("clock").textContent = new Date(Date.now() + offset).toLocaleTimeString("th-TH", { timeZone: TZ, hour12: false });
   }, 500);
   $("q").oninput = renderNames;
-  $("confirmBtn").onclick = doCheckin;
-  $("backBtn").onclick = function () { pickedId = null; show("pick"); };
+  $("qSub").oninput = renderSub;
+  $("confirmBtn").onclick = function () { if (pickMode === "sub") doSub(); else doCheckin(); };
+  $("backBtn").onclick = function () { pickedId = null; show("pick"); setMode(pickMode); };
   $("checkBtn").onclick = doCheckin;
-  $("segMember").onclick = function () { setMode(false); };
-  $("segVisitor").onclick = function () { setMode(true); };
+  $("segMember").onclick = function () { setMode("member"); };
+  $("segSub").onclick = function () { setMode("sub"); };
+  $("segVisitor").onclick = function () { setMode("visitor"); };
   $("vBtn").onclick = doVisitor;
-  $("retryBtn").onclick = function () { pos = null; if (state && (state.me || pickedId) && state.status === "open") doCheckin(); else init(); };
+  $("retryBtn").onclick = function () {
+    pos = null;
+    if (state && state.status === "open" && pickedId && pickMode === "sub") doSub();
+    else if (state && (state.me || pickedId) && state.status === "open") doCheckin();
+    else init();
+  };
 
   device = getDevice();
   init();
