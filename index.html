@@ -168,19 +168,32 @@
       b.onclick = function () { pickedId = m.id; pickMode = "member"; $("confirmLabel").textContent = "ยืนยันว่าคุณคือ"; $("confirmBtn").textContent = "ใช่ เช็คอินเลย"; $("confirmName").textContent = m.name; show("confirm"); };
       box.appendChild(b);
     });
-    if (!box.children.length) { var d = document.createElement("div"); d.className = "note"; d.style.padding = "14px"; d.textContent = "ไม่พบชื่อ — หากชื่อคุณหายไป อาจถูกผูกกับเครื่องอื่นแล้ว กรุณาแจ้งผู้ดูแล"; box.appendChild(d); }
+    if (!box.children.length) { var d = document.createElement("div"); d.className = "note"; d.style.padding = "14px"; d.textContent = "ไม่พบชื่อ — ชื่อที่เช็คอินแล้วหรือมีคนซัพแทนแล้วจะไม่แสดง หากชื่อคุณหายไปโดยไม่ได้เช็คอิน กรุณาแจ้งผู้ดูแล"; box.appendChild(d); }
   }
   function renderSub() {
     var q = $("qSub").value.trim().toLowerCase(), box = $("namesSub");
     box.textContent = "";
-    (state.all_members || []).filter(function (m) { return !q || m.name.toLowerCase().indexOf(q) >= 0; }).forEach(function (m) {
+    (state.sub_members || state.all_members || []).filter(function (m) { return !q || m.name.toLowerCase().indexOf(q) >= 0; }).forEach(function (m) {
       var b = document.createElement("button");
       b.textContent = m.name;
       b.onclick = function () { pickedId = m.id; pickMode = "sub"; $("confirmLabel").textContent = "ยืนยันว่าคุณมาเป็นตัวแทน (ซัพ) ของ"; $("confirmBtn").textContent = "ใช่ ส่งซัพ"; $("confirmName").textContent = m.name; show("confirm"); };
       box.appendChild(b);
     });
-    if (!box.children.length) { var d = document.createElement("div"); d.className = "note"; d.style.padding = "14px"; d.textContent = "ไม่พบชื่อสมาชิก"; box.appendChild(d); }
+    if (!box.children.length) { var d = document.createElement("div"); d.className = "note"; d.style.padding = "14px"; d.textContent = "ไม่พบชื่อ — สมาชิกที่เช็คอินแล้วหรือมีคนซัพแทนแล้วจะไม่แสดงในรายการนี้"; box.appendChild(d); }
   }
+  // ดึงรายชื่อใหม่ — คนที่เช็คอินแล้ว / มีซัพแทนแล้ว จะหายจากรายการ
+  async function refreshLists() {
+    if (!state || state.me || $("pick").classList.contains("hidden")) return;
+    try {
+      var s2 = await mcRpc("get_state", { p_device: device, p_lat: pos ? pos.lat : null, p_lng: pos ? pos.lng : null });
+      if (!s2.members && !s2.sub_members) return;
+      state.members = s2.members || state.members; state.sub_members = s2.sub_members || state.sub_members;
+      var a = document.activeElement;
+      if (a && (a.id === "q" || a.id === "qSub") && a.value) return; // กำลังพิมพ์ค้นหา อย่าเพิ่งวาดใหม่
+      renderNames(); if (curMode === "sub") renderSub();
+    } catch (e) {}
+  }
+  setInterval(refreshLists, 15000);
   async function getPos() {
     if (!state.needs_location) return { lat: null, lng: null };
     $("loadingText").textContent = "กำลังตรวจสอบตำแหน่ง… (กรุณากด “อนุญาต”)";
@@ -239,6 +252,7 @@
       $("seg" + k).classList.toggle("on", on); $("pane" + k).classList.toggle("hidden", !on);
     });
     if (mode === "sub") renderSub();
+    if (mode !== "visitor") refreshLists();
   }
   function saved(key) {
     try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v && v.day === state.date_text ? v : null; } catch (e) { return null; }
