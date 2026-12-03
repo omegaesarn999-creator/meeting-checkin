@@ -219,7 +219,8 @@
       r.history.length ? h("div", { class: "tablewrap" }, [h("table", {}, [h("tbody", {}, r.history.map(function (x) {
         var sel = h("select", { "aria-label": "แก้สถานะ" }, Object.keys(ST).map(function (k) { return h("option", { value: k, text: ST[k], selected: k === x.status ? "selected" : null }); }));
         sel.onchange = async function () { if (await call("admin_set_attendance", { p_meeting_id: x.meeting_id, p_member_id: id, p_status: sel.value }, "บันทึกแล้ว")) { load(); openMember(id); } };
-        return h("tr", {}, [h("td", { text: x.date_text }), h("td", { text: x.checked_at ? hhmm(x.checked_at).slice(0, 5) + " น." : "-" }), h("td", {}, [sel])]);
+        return h("tr", {}, [h("td", { text: x.date_text }), h("td", { style: "white-space:nowrap" }, [x.checked_at ? hhmm(x.checked_at).slice(0, 5) + " น. " : "- ",
+          h("button", { class: "small", text: "🕒 แก้", "aria-label": "แก้เวลาเช็คอินวัน" + x.date_text, onclick: function () { editTime(x.meeting_id, id, m.name, x.checked_at, x.date_text, function () { openMember(id); }); } })]), h("td", {}, [sel])]);
       }))])]) : h("p", { class: "muted", text: "ยังไม่มีประวัติการประชุม" })
     ]));
     if (!dlg.open) dlg.showModal();
@@ -233,6 +234,34 @@
       if (s && s.done) { toast(s.status === 200 ? "ส่งเข้า LINE สำเร็จ ✅" : "LINE ตอบกลับผิดพลาด (" + (s.status || s.error) + ") " + (s.body || "")); return; }
     }
     toast("ส่งคำขอไปยัง LINE แล้ว กรุณาตรวจในกลุ่ม");
+  }
+
+  // ---------- แก้เวลาเช็คอิน (เผื่อเวลาคลาดเคลื่อน) — ระบบคำนวณ ตรงเวลา/สาย ใหม่ให้
+  function editTime(meetingId, memberId, name, checkedAt, dateText, after) {
+    var dlg = $("dlg"); dlg.textContent = "";
+    var inp = h("input", { id: "t_time", type: "time", step: 1, value: checkedAt ? hhmm(checkedAt) : ((D.settings.start_time || "07:00").slice(0, 5) + ":00"), style: "font-size:1.3rem;width:100%" });
+    var msg = h("p", { class: "muted", text: "" });
+    async function save() {
+      if (!inp.value) { msg.textContent = "กรุณาใส่เวลา"; return; }
+      var r = await call("admin_set_checkin_time", { p_meeting_id: meetingId, p_member_id: memberId, p_time: inp.value });
+      if (!r) return;
+      toast("บันทึกเวลาแล้ว: " + ST[r.status] + (r.status === "late" && r.late_minutes ? " " + r.late_minutes + " นาที" : ""));
+      dlg.close(); await load(); if (after) after();
+    }
+    inp.onkeydown = function (e) { if (e.key === "Enter") save(); };
+    dlg.appendChild(h("div", {}, [
+      h("h2", { text: "แก้เวลาเช็คอิน", style: "margin-top:0" }),
+      h("p", { text: name + (dateText ? " · วัน" + dateText : "") }),
+      h("p", { class: "muted", text: "เวลาเดิม: " + (checkedAt ? hhmm(checkedAt) + " น." : "ยังไม่มีเวลา") }),
+      h("label", { for: "t_time", text: "เวลาที่ถูกต้อง (ชม:นาที:วินาที)" }), inp,
+      h("p", { class: "muted", text: "ระบบจะคำนวณ “ตรงเวลา / สาย” และจำนวนนาทีที่สายใหม่ตามเวลาเริ่มประชุมของรอบนี้ (คนที่ส่งซัพคงสถานะเดิม) และอันดับมาเช้าสุดจะอัปเดตตาม" }),
+      msg,
+      h("div", { class: "row", style: "margin-top:12px" }, [
+        h("button", { class: "primary", text: "บันทึกเวลา", onclick: save }),
+        h("button", { text: "ยกเลิก", onclick: function () { dlg.close(); if (after) after(); } })])
+    ]));
+    if (!dlg.open) dlg.showModal();
+    inp.focus();
   }
 
   // ---------- วันนี้ / รายละเอียดรอบประชุม
@@ -304,14 +333,16 @@
       h("thead", {}, [h("tr", {}, ["#", "ชื่อ", "เวลา", "สถานะ", "ห่าง (ม.)", "แก้ไข"].map(function (t) { return h("th", { text: t }); }))]),
       h("tbody", {}, rows.map(function (r) {
         return h("tr", {}, [
-          h("td", { class: "num", text: r.checked_at ? String(++n) : "" }), h("td", { text: r.name }), h("td", { text: r.checked_at ? hhmm(r.checked_at) : "-" }),
+          h("td", { class: "num", text: r.checked_at ? String(++n) : "" }), h("td", { text: r.name }), h("td", { style: "white-space:nowrap" }, [r.checked_at ? hhmm(r.checked_at) + " " : "- ",
+            h("button", { class: "small", title: "แก้เวลาเช็คอิน", "aria-label": "แก้เวลาเช็คอินของ " + r.name, text: "🕒 แก้", onclick: function () { editTime(m.id, r.member_id, r.name, r.checked_at, m.date_text); } })]),
           h("td", {}, [h("span", { class: "chip st-" + r.status, text: ST[r.status] + (r.status === "late" && r.late_minutes ? " " + r.late_minutes + " นาที" : "") }), r.edited ? " ✎" : ""]),
           h("td", { class: "num", text: r.distance_m === null ? "-" : String(r.distance_m) }),
           h("td", {}, [absentButtons(r), statusSelect(r.member_id, r.status)])]);
       }))])])]));
 
     if (D.pending.length) kids.push(h("div", { class: "card" }, [h("h2", { text: (open ? "ยังไม่เช็คอิน (" : "ไม่มีรายการ (") + D.pending.length + ")" }), h("div", { class: "tablewrap" }, [h("table", {}, [
-      h("tbody", {}, D.pending.map(function (p) { return h("tr", {}, [h("td", { text: p.name }), h("td", {}, [statusSelect(p.member_id, null)])]); }))])])]));
+      h("tbody", {}, D.pending.map(function (p) { return h("tr", {}, [h("td", { text: p.name }), h("td", {}, [h("div", { class: "row" }, [statusSelect(p.member_id, null),
+        h("button", { class: "small", text: "🕒 ใส่เวลามาถึง", onclick: function () { editTime(m.id, p.member_id, p.name, null, m.date_text); } })])])]); }))])])]));
     var vCard = h("div", { class: "card" }, [h("h2", { text: "🤝 Visitor" }), h("p", { class: "muted", text: "กำลังโหลด…" })]);
     kids.push(vCard);
     kids.forEach(function (k) { box.appendChild(k); });
