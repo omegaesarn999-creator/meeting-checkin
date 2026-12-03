@@ -303,7 +303,25 @@
 
     if (D.pending.length) kids.push(h("div", { class: "card" }, [h("h2", { text: (open ? "ยังไม่เช็คอิน (" : "ไม่มีรายการ (") + D.pending.length + ")" }), h("div", { class: "tablewrap" }, [h("table", {}, [
       h("tbody", {}, D.pending.map(function (p) { return h("tr", {}, [h("td", { text: p.name }), h("td", {}, [statusSelect(p.member_id, null)])]); }))])])]));
+    var vCard = h("div", { class: "card" }, [h("h2", { text: "🤝 Visitor" }), h("p", { class: "muted", text: "กำลังโหลด…" })]);
+    kids.push(vCard);
     kids.forEach(function (k) { box.appendChild(k); });
+    loadVisitors(m.id, vCard);
+  }
+  async function loadVisitors(meetingId, card) {
+    var list = await call("admin_visitors", { p_meeting_id: meetingId });
+    if (!list || !card.isConnected) return;
+    card.textContent = "";
+    card.appendChild(h("h2", { text: "🤝 Visitor (" + list.length + ")" }));
+    if (!list.length) { card.appendChild(h("p", { class: "muted", text: "ยังไม่มี Visitor เช็คอินในรอบนี้" })); return; }
+    card.appendChild(h("div", { class: "tablewrap" }, [h("table", {}, [
+      h("thead", {}, [h("tr", {}, ["#", "ชื่อ", "ธุรกิจ / อาชีพ", "เบอร์โทร", "ผู้เชิญ", "เวลา", ""].map(function (t) { return h("th", { text: t }); }))]),
+      h("tbody", {}, list.map(function (v, i) {
+        return h("tr", {}, [
+          h("td", { class: "num", text: String(i + 1) }), h("td", { text: v.name }), h("td", { text: v.business || "-" }),
+          h("td", { text: v.phone || "-" }), h("td", { text: v.invited_by || "-" }), h("td", { text: hhmm(v.checked_at) }),
+          h("td", {}, [h("button", { class: "small danger", text: "ลบ", onclick: async function () { if (confirm("ลบ Visitor " + v.name + "?") && await call("admin_delete_visitor", { p_id: v.id }, "ลบแล้ว")) loadVisitors(meetingId, card); } })])]);
+      }))])]));
   }
 
   // ---------- สรุปสะสม
