@@ -41,7 +41,7 @@
   td.num, th.num { text-align:center; font-variant-numeric:tabular-nums; }
   .chip { display:inline-block; min-width:2.2em; text-align:center; border-radius:999px; padding:2px 10px; font-weight:600; font-size:.88rem; background:#eef1f8; }
   .st-ontime { background:var(--okbg); color:#0a5c35; } .st-late { background:var(--l2); color:#7c3a06; }
-  .st-absent { background:var(--a1); color:#7a1710; } .st-excused { background:#e0e7ff; color:#273a8a; }
+  .st-absent { background:var(--a1); color:#7a1710; } .st-excused { background:#e0e7ff; color:#273a8a; } .st-sub { background:#cffafe; color:#155e75; }
   .l0 { background:#eef1f8; color:var(--muted); } .l1 { background:var(--l1); } .l2 { background:var(--l2); } .l3 { background:var(--l3); } .l4 { background:var(--l4); }
   .a0 { background:#eef1f8; color:var(--muted); } .a1 { background:var(--a1); } .a2 { background:var(--a2); color:#fff; } .a3 { background:var(--a3); color:#fff; }
   .tl-g { background:#0b7a2f; color:#fff; } .tl-y { background:#f5c400; color:#3d2f00; } .tl-r { background:#c62828; color:#fff; } .tl-x { background:#8a8f98; color:#fff; }
@@ -110,7 +110,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var TZ = "Asia/Bangkok", pass = null, D = null, A = null, W = null, needSetup = false, viewId = null, tab = "today", settingsDirty = false;
-  var ST = { ontime: "ตรงเวลา", late: "สาย", absent: "ขาด", excused: "ลา" };
+  var ST = { ontime: "ตรงเวลา", late: "สาย", absent: "ขาด", excused: "ลา", sub: "ส่งซัพ" };
 
   function h(tag, attrs, kids) {
     var e = document.createElement(tag);
@@ -324,11 +324,11 @@
     card.appendChild(h("h2", { text: "🤝 Visitor (" + list.length + ")" }));
     if (!list.length) { card.appendChild(h("p", { class: "muted", text: "ยังไม่มี Visitor เช็คอินในรอบนี้" })); return; }
     card.appendChild(h("div", { class: "tablewrap" }, [h("table", {}, [
-      h("thead", {}, [h("tr", {}, ["#", "ชื่อ", "ธุรกิจ / อาชีพ", "เบอร์โทร", "ผู้เชิญ", "เวลา", ""].map(function (t) { return h("th", { text: t }); }))]),
+      h("thead", {}, [h("tr", {}, ["#", "ชื่อ-นามสกุล", "ชื่อเล่น", "บริษัท", "เบอร์ติดต่อ", "LINE ID", "ผู้เชิญ", "เวลา", ""].map(function (t) { return h("th", { text: t }); }))]),
       h("tbody", {}, list.map(function (v, i) {
         return h("tr", {}, [
-          h("td", { class: "num", text: String(i + 1) }), h("td", { text: v.name }), h("td", { text: v.business || "-" }),
-          h("td", { text: v.phone || "-" }), h("td", { text: v.invited_by || "-" }), h("td", { text: hhmm(v.checked_at) }),
+          h("td", { class: "num", text: String(i + 1) }), h("td", { text: v.name }), h("td", { text: v.nickname || "-" }), h("td", { text: v.business || "-" }),
+          h("td", { text: v.phone || "-" }), h("td", { text: v.line_id || "-" }), h("td", { text: v.invited_by || "-" }), h("td", { text: hhmm(v.checked_at) }),
           h("td", {}, [h("button", { class: "small danger", text: "ลบ", onclick: async function () { if (confirm("ลบ Visitor " + v.name + "?") && await call("admin_delete_visitor", { p_id: v.id }, "ลบแล้ว")) loadVisitors(meetingId, card); } })])]);
       }))])]));
   }
