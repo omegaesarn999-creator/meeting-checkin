@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>วิธีเช็คอินประชุม — BNI Empower</title>
+<style>
+  :root { --ink:#14213d; --muted:#5b6478; --line:#dfe3ec; --bg:#f3f5fa; --card:#fff; --brand:#1f4fd8; --brandbg:#e8eefc;
+          --ok:#0f8a4f; --okbg:#e3f6ec; --late:#b45309; --latebg:#fef3c7; --bad:#b42318; --badbg:#fde8e6; --vis:#0e7490; --visbg:#e0f5f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans Thai","Leelawadee UI","Sukhumvit Set",Tahoma,sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
+  .wrap { max-width:760px; margin:0 auto; padding:16px 14px 48px; }
+  header { text-align:center; padding:14px 0 6px; }
+  header h1 { font-size:1.55rem; margin:0 0 4px; text-wrap:balance; }
+  header p { margin:0; color:var(--muted); }
+  .cta { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:14px 0 18px; }
+  .btn { display:inline-block; text-decoration:none; font-weight:700; border-radius:999px; padding:10px 20px; background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .btn.primary { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:14px; }
+  h2 { font-size:1.15rem; margin:0 0 12px; }
+  .muted { color:var(--muted); font-size:.92rem; }
+
+  /* เส้นเวลา */
+  .time { display:grid; grid-template-columns:2.2fr 1.5fr 1fr; gap:4px; text-align:center; font-weight:700; }
+  .time div { padding:14px 4px; border-radius:10px; font-size:.95rem; }
+  .time small { display:block; font-weight:500; font-size:.8rem; opacity:.9; }
+  .t-ok { background:var(--okbg); color:#0a5c35; } .t-late { background:var(--latebg); color:#7c3a06; } .t-bad { background:var(--badbg); color:#7a1710; }
+  .ticks { display:grid; grid-template-columns:2.2fr 1.5fr 1fr; gap:4px; font-variant-numeric:tabular-nums; font-weight:700; font-size:.9rem; margin-top:6px; }
+  .ticks span { text-align:left; }
+
+  /* ขั้นตอน */
+  .step { display:grid; grid-template-columns:150px 1fr; gap:16px; align-items:center; padding:16px 0; border-top:1px dashed var(--line); }
+  .step:first-of-type { border-top:0; padding-top:4px; }
+  .step .num { display:inline-flex; width:34px; height:34px; border-radius:50%; background:var(--brand); color:#fff; font-weight:700; align-items:center; justify-content:center; margin-bottom:6px; }
+  .step h3 { margin:0 0 4px; font-size:1.1rem; }
+  .step p { margin:0; }
+  .vis .num { background:var(--vis); }
+  .path { border-radius:14px; padding:6px 14px; margin-top:14px; }
+  .path.mem { background:var(--brandbg); } .path.vis { background:var(--visbg); }
+  .path > h3 { margin:12px 0 2px; font-size:1.1rem; }
+  .path .step { border-top-color:rgba(20,33,61,.15); }
+
+  /* มือถือจำลอง */
+  .phone { width:150px; height:270px; border:6px solid var(--ink); border-radius:24px; background:var(--bg); padding:14px 8px 8px; position:relative; overflow:hidden; font-size:.66rem; line-height:1.35; }
+  .phone::before { content:""; position:absolute; top:4px; left:50%; width:40px; height:5px; margin-left:-20px; border-radius:3px; background:var(--ink); }
+  .p-head { text-align:center; font-weight:700; font-size:.68rem; }
+  .p-clock { text-align:center; font-weight:700; font-size:1.05rem; font-variant-numeric:tabular-nums; margin-bottom:6px; }
+  .p-card { background:#fff; border:1px solid var(--line); border-radius:9px; padding:7px; }
+  .p-btn { background:var(--brand); color:#fff; border-radius:7px; padding:6px; text-align:center; font-weight:700; margin-top:5px; }
+  .p-ghost { background:#eef1f8; border-radius:7px; padding:5px; text-align:center; margin-top:4px; }
+  .p-seg { display:flex; gap:3px; background:#eef1f8; border-radius:7px; padding:2px; margin-bottom:6px; }
+  .p-seg span { flex:1; text-align:center; padding:4px 0; border-radius:5px; color:var(--muted); font-weight:700; }
+  .p-seg .on { background:#fff; color:var(--brand); box-shadow:0 1px 2px rgba(20,33,61,.2); }
+  .p-in { border:1px solid var(--line); border-radius:6px; padding:4px 6px; margin-bottom:4px; background:#fff; color:var(--muted); }
+  .p-in.fill { color:var(--ink); }
+  .p-list { border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .p-list div { padding:5px 6px; border-bottom:1px solid var(--line); background:#fff; }
+  .p-list div:last-child { border-bottom:0; }
+  .p-list .hit { background:var(--brandbg); font-weight:700; }
+  .p-res { border:2px solid var(--ok); background:var(--okbg); color:#0a5c35; border-radius:9px; padding:10px 6px; text-align:center; }
+  .p-res .ic { font-size:1.6rem; line-height:1.1; } .p-res b { display:block; font-size:.74rem; } .p-res .big { font-size:1.15rem; font-weight:700; }
+  .p-dim { position:absolute; inset:0; background:rgba(20,33,61,.45); display:flex; align-items:center; justify-content:center; padding:10px; }
+  .p-dlg { background:#fff; border-radius:10px; padding:9px; text-align:center; width:100%; }
+  .p-dlg .row { display:flex; gap:4px; margin-top:7px; } .p-dlg .row span { flex:1; padding:5px 0; border-radius:6px; background:#eef1f8; font-weight:700; }
+  .p-dlg .row .yes { background:var(--brand); color:#fff; outline:3px solid #f59e0b; outline-offset:1px; }
+  .tap { outline:3px solid #f59e0b; outline-offset:1px; }
+  .qr { width:84px; height:84px; margin:10px auto 6px; border:5px solid #fff; outline:1px solid var(--line);
+        background:
+          linear-gradient(var(--ink),var(--ink)) 0 0/24px 24px no-repeat, linear-gradient(#fff,#fff) 5px 5px/14px 14px no-repeat, linear-gradient(var(--ink),var(--ink)) 9px 9px/6px 6px no-repeat,
+          linear-gradient(var(--ink),var(--ink)) 100% 0/24px 24px no-repeat, linear-gradient(#fff,#fff) calc(100% - 5px) 5px/14px 14px no-repeat, linear-gradient(var(--ink),var(--ink)) calc(100% - 9px) 9px/6px 6px no-repeat,
+          linear-gradient(var(--ink),var(--ink)) 0 100%/24px 24px no-repeat, linear-gradient(#fff,#fff) 5px calc(100% - 5px)/14px 14px no-repeat, linear-gradient(var(--ink),var(--ink)) 9px calc(100% - 9px)/6px 6px no-repeat,
+          repeating-conic-gradient(var(--ink) 0 25%, #fff 0 50%) 0 0/9px 9px; }
+  .scan { border:2px dashed #f59e0b; border-radius:10px; padding:4px; }
+
+  /* ปัญหา */
+  .fix { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+  .fix div { border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .fix .ic { font-size:1.5rem; line-height:1; } .fix b { display:block; margin:4px 0 2px; }
+  .rules { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; text-align:center; }
+  .rules div { background:var(--bg); border-radius:12px; padding:12px 8px; } .rules .ic { font-size:1.7rem; line-height:1.1; } .rules b { display:block; }
+
+  @media (max-width:420px) { .step { grid-template-columns:128px 1fr; gap:12px; } .phone { width:128px; height:240px; font-size:.6rem; } }
+  @media print { body { background:#fff; } .cta { display:none; } .card { break-inside:avoid; } .step { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📲 วิธีเช็คอินประชุม BNI Empower</h1>
+    <p>ทุกเช้าวันศุกร์ · ศูนย์ประชุม KICE ขอนแก่น</p>
+  </header>
+  <div class="cta">
+    <a class="btn primary" href="index.html">เปิดหน้าเช็คอิน</a>
+    <a class="btn" href="#" onclick="window.print();return false">🖨 พิมพ์</a>
+  </div>
+
+  <section class="card">
+    <h2>⏰ เช็คอินได้ตอนไหน</h2>
+    <div class="time">
+      <div class="t-ok">✅ ตรงเวลา<small>มา 3 คนแรกได้ 🏆</small></div>
+      <div class="t-late">⏰ มาสาย</div>
+      <div class="t-bad">🔒 ปิดรับ<small>= ขาด</small></div>
+    </div>
+    <div class="ticks"><span>05:30</span><span>07:00</span><span>08:00</span></div>
+  </section>
+
+  <section class="card">
+    <h2>ทำตามนี้ 3 ขั้น</h2>
+
+    <div class="step">
+      <div class="phone">
+        <div class="p-head">กล้อง / LINE สแกน</div>
+        <div class="scan"><div class="qr"></div></div>
+        <div class="p-card" style="margin-top:8px;text-align:center">สแกน QR<br>ที่จุดลงทะเบียน</div>
+      </div>
+      <div><span class="num">1</span><h3>มาถึง KICE แล้วสแกน QR</h3><p>เปิด GPS ที่มือถือก่อน แล้วสแกน QR ที่หน้างานด้วยกล้องมือถือหรือ LINE</p></div>
+    </div>
+
+    <div class="step">
+      <div class="phone">
+        <div class="p-head">BNI Empower</div><div class="p-clock">06:12:45</div>
+        <div class="p-card">กำลังตรวจสอบตำแหน่ง…</div>
+        <div class="p-dim"><div class="p-dlg">📍<br>ต้องการทราบตำแหน่งของคุณ<div class="row"><span>บล็อก</span><span class="yes">อนุญาต</span></div></div></div>
+      </div>
+      <div><span class="num">2</span><h3>กด “อนุญาต” ให้ใช้ตำแหน่ง</h3><p>ระบบตรวจว่าคุณอยู่ที่ศูนย์ประชุมจริง (ภายใน 1 กม.)</p></div>
+    </div>
+
+    <div class="step">
+      <div class="phone">
+        <div class="p-head">BNI Empower</div><div class="p-clock">06:12:50</div>
+        <div class="p-card">
+          <div class="p-seg tap"><span class="on">👤 สมาชิก</span><span>🤝 Visitor</span></div>
+          <div class="p-in">พิมพ์ค้นหาชื่อ</div>
+          <div class="p-list"><div>Aniwat Simluang</div><div>Chamaiporn Ch…</div><div>Chatchay Jan…</div></div>
+        </div>
+      </div>
+      <div><span class="num">3</span><h3>เลือกช่องของคุณ</h3><p><b>👤 สมาชิก</b> (หน้าหลัก) หรือ <b>🤝 Visitor</b> สำหรับผู้มาเยือน แล้วทำต่อตามเส้นทางด้านล่าง</p></div>
+    </div>
+
+    <div class="path mem">
+      <h3>👤 เส้นทางสมาชิก</h3>
+      <div class="step">
+        <div class="phone">
+          <div class="p-head">BNI Empower</div><div class="p-clock">06:13:02</div>
+          <div class="p-card">
+            <div class="p-seg"><span class="on">👤 สมาชิก</span><span>🤝 Visitor</span></div>
+            <div class="p-in fill">piya</div>
+            <div class="p-list"><div>Piyada Kamtaseela</div><div class="hit tap">Piyapong Phan…</div><div>Piyakorn Sorniam</div></div>
+          </div>
+        </div>
+        <div><span class="num">A</span><h3>พิมพ์ค้นหาแล้วกดชื่อตัวเอง</h3><p>ชื่อเป็นภาษาอังกฤษ พิมพ์แค่บางส่วนก็เจอ <b>ทำครั้งแรกครั้งเดียว</b></p></div>
+      </div>
+      <div class="step">
+        <div class="phone">
+          <div class="p-head">BNI Empower</div><div class="p-clock">06:13:08</div>
+          <div class="p-card" style="text-align:center">ยืนยันว่าคุณคือ<br><b style="font-size:.74rem">Piyapong Phanthanawiboon</b>
+            <div class="p-btn tap">ใช่ เช็คอินเลย</div><div class="p-ghost">ไม่ใช่ เลือกใหม่</div></div>
+        </div>
+        <div><span class="num">B</span><h3>กด “ใช่ เช็คอินเลย”</h3><p>ชื่อจะผูกกับมือถือเครื่องนี้ ถ้ากดผิดชื่อให้กด “ไม่ใช่ เลือกใหม่”</p></div>
+      </div>
+      <div class="step">
+        <div class="phone">
+          <div class="p-head">BNI Empower</div><div class="p-clock">06:13:10</div>
+          <div class="p-res"><div class="ic">✅</div><b>เช็คอินสำเร็จ — ตรงเวลา</b><div class="big">06:13 น.</div>Piyapong · มาเป็นคนที่ 2 🏆</div>
+        </div>
+        <div><span class="num">C</span><h3>ขึ้นจอเขียว = เสร็จแล้ว</h3><p><b>ครั้งต่อไป</b> แค่สแกน QR ระบบเช็คอินให้ทันที ไม่ต้องเลือกชื่ออีก</p></div>
+      </div>
+    </div>
+
+    <div class="path vis">
+      <h3>🤝 เส้นทาง Visitor</h3>
+      <div class="step">
+        <div class="phone">
+          <div class="p-head">BNI Empower</div><div class="p-clock">06:40:15</div>
+          <div class="p-card">
+            <div class="p-seg"><span>👤 สมาชิก</span><span class="on tap">🤝 Visitor</span></div>
+            <div class="p-in fill">สมชาย ใจดี</div><div class="p-in fill">ร้านกาแฟ</div><div class="p-in">เบอร์โทร</div><div class="p-in fill">Piyapong</div>
+            <div class="p-btn tap">เช็คอิน Visitor</div>
+          </div>
+        </div>
+        <div><span class="num">A</span><h3>กดปุ่ม Visitor แล้วกรอกชื่อ</h3><p>กรอกชื่อ-นามสกุล ธุรกิจ และสมาชิกที่เชิญมา แล้วกด “เช็คอิน Visitor”</p></div>
+      </div>
+      <div class="step">
+        <div class="phone">
+          <div class="p-head">BNI Empower</div><div class="p-clock">06:40:20</div>
+          <div class="p-res"><div class="ic">🤝</div><b>ยินดีต้อนรับ Visitor</b><div class="big">06:40 น.</div>สมชาย ใจดี · เช็คอินเรียบร้อยแล้ว</div>
+        </div>
+        <div><span class="num">B</span><h3>ขึ้น “ยินดีต้อนรับ” = เสร็จแล้ว</h3><p>Visitor ไม่ถูกผูกเครื่อง มาครั้งหน้าก็กรอกใหม่ได้</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>⚠️ ถ้าเช็คอินไม่ได้</h2>
+    <div class="fix">
+      <div><span class="ic">📍</span><b>อยู่นอกพื้นที่ประชุม</b>ต้องอยู่ที่ KICE ออกมาที่โล่งให้ GPS นิ่ง แล้วกด “ลองอีกครั้ง”</div>
+      <div><span class="ic">🛰️</span><b>ไม่ได้รับตำแหน่ง</b>เปิด GPS และอนุญาตตำแหน่งให้เบราว์เซอร์ในตั้งค่ามือถือ</div>
+      <div><span class="ic">🌙</span><b>ยังไม่เปิดให้เช็คอิน</b>ระบบเปิดเวลา 05:30 น.</div>
+      <div><span class="ic">🔍</span><b>หาชื่อตัวเองไม่เจอ</b>ชื่ออาจถูกผูกกับเครื่องอื่นแล้ว แจ้งผู้ดูแล</div>
+      <div><span class="ic">📱</span><b>เปลี่ยนมือถือใหม่</b>แจ้งผู้ดูแลให้กด “รีเซ็ตมือถือ” แล้วเลือกชื่อใหม่</div>
+      <div><span class="ic">🔋</span><b>แบตหมด / ลืมมือถือ</b>แจ้งผู้ดูแลที่หน้างาน บันทึกแทนให้ได้</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>📌 ข้อควรจำ</h2>
+    <div class="rules">
+      <div><span class="ic">1️⃣</span><b>1 คน 1 เครื่อง</b>เช็คอินแทนกันไม่ได้</div>
+      <div><span class="ic">🔁</span><b>ใช้แอปเดิมทุกครั้ง</b>ครั้งแรกเปิดด้วยแอปไหน ครั้งต่อไปใช้แอปนั้น</div>
+      <div><span class="ic">📝</span><b>ลา ต้องแจ้งผู้ดูแล</b>เพื่อเปลี่ยนจาก “ขาด” เป็น “ลา”</div>
+      <div><span class="ic">📋</span><b>08:00 สรุปเข้าห้องไลน์</b>ท็อป 3 · มาสาย · ขาด</div>
+    </div>
+  </section>
+  <p class="muted" style="text-align:center">ชื่อในภาพเป็นตัวอย่าง · ผู้ดูแลดู <a href="guide.html">คู่มือผู้ดูแล</a></p>
+</div>
+</body>
+</html>
