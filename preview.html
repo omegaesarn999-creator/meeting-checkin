@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ตัวอย่างหน้าจอ — เช็คอิน BNI Empower</title>
+<style>
+  :root { --ink:#14213d; --muted:#5b6478; --line:#dfe3ec; --bg:#f3f5fa; --card:#fff; --brand:#1f4fd8;
+          --ok:#0f8a4f; --okbg:#e3f6ec; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans Thai","Leelawadee UI","Sukhumvit Set",Tahoma,sans-serif; background:#e9edf5; color:var(--ink); line-height:1.5; }
+  .wrap { max-width:1180px; margin:0 auto; padding:16px 12px 48px; }
+  h1 { text-align:center; font-size:1.4rem; margin:8px 0 2px; }
+  .lead { text-align:center; color:var(--muted); margin:0 0 6px; }
+  .note { text-align:center; color:#9a3412; background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:8px 12px; font-size:.9rem; max-width:640px; margin:0 auto 18px; }
+  .tabs { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:16px; position:sticky; top:0; padding:8px 0; background:#e9edf5; z-index:2; }
+  .tabs a { text-decoration:none; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-weight:600; font-size:.9rem; }
+  .grid { display:flex; flex-wrap:wrap; gap:22px; justify-content:center; }
+  figure { margin:0; width:330px; }
+  figcaption { text-align:center; font-weight:700; margin:0 0 8px; }
+  figcaption small { display:block; font-weight:400; color:var(--muted); }
+
+  /* หน้าจอมือถือ ใช้สไตล์เดียวกับหน้าเช็คอินจริง */
+  .phone { background:var(--bg); border:8px solid #111827; border-radius:34px; padding:18px 14px 20px; min-height:600px; position:relative; overflow:hidden; }
+  .phone::before { content:""; position:absolute; top:6px; left:50%; width:70px; height:6px; margin-left:-35px; border-radius:4px; background:#111827; }
+  header { text-align:center; padding:6px 0 12px; }
+  header h2 { font-size:1.1rem; margin:0; }
+  header .date { color:var(--muted); font-size:.82rem; }
+  .clock { font-size:2rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; }
+  .seg { display:flex; gap:4px; background:#eef1f8; border-radius:12px; padding:4px; margin-bottom:12px; }
+  .seg span { flex:1; text-align:center; color:var(--muted); padding:8px 2px; font-size:.85rem; font-weight:600; border-radius:9px; }
+  .seg .on { background:#fff; color:var(--brand); box-shadow:0 1px 3px rgba(20,33,61,.15); }
+  h3 { margin:0 0 8px; font-size:.98rem; }
+  .in { border:1px solid var(--line); border-radius:10px; padding:9px 11px; margin-bottom:8px; background:#fff; color:#9aa1b2; font-size:.9rem; }
+  .in.f { color:var(--ink); }
+  .lab { font-size:.78rem; color:var(--muted); margin-bottom:2px; }
+  .names { border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .names div { padding:10px 11px; border-bottom:1px solid var(--line); background:#fff; font-size:.92rem; }
+  .names div:last-child { border-bottom:0; }
+  .tiny { color:var(--muted); font-size:.78rem; text-align:center; margin:8px 0 0; }
+  .btn { background:var(--brand); color:#fff; border-radius:12px; padding:12px; text-align:center; font-weight:700; margin-top:6px; }
+  .ghost { background:#eef1f8; border-radius:12px; padding:11px; text-align:center; font-weight:600; margin-top:8px; }
+  .res { text-align:center; background:var(--okbg); border:2px solid var(--ok); color:#0a5c35; border-radius:16px; padding:20px 14px; }
+  .res .ic { font-size:2.6rem; line-height:1; } .res b { display:block; font-size:1.15rem; margin:6px 0 2px; } .res .big { font-size:1.9rem; font-weight:700; }
+  .oa { display:block; margin-top:14px; background:#06c755; color:#fff; font-weight:700; border-radius:12px; padding:13px 10px; text-decoration:none; }
+  .who { text-align:center; margin-bottom:12px; } .who b { font-size:1.05rem; }
+
+  /* แชท LINE */
+  .chat { background:#8cabd9; border-radius:18px; padding:14px; max-width:430px; margin:0 auto; }
+  .bot { display:flex; gap:8px; align-items:flex-start; }
+  .av { width:34px; height:34px; border-radius:50%; background:#fff; color:#e5252a; font-weight:800; font-size:.7rem; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .bub { background:#fff; border-radius:16px; overflow:hidden; flex:1; }
+  .bh { background:#e5252a; color:#fff; padding:12px 14px; }
+  .bh b { font-size:1rem; } .chip { display:inline-block; background:#fff; color:#e5252a; font-weight:700; border-radius:20px; padding:1px 10px; font-size:.82rem; margin-top:4px; }
+  .bb { padding:12px 14px; font-size:.86rem; }
+  .tiles { display:flex; gap:4px; } .tiles div { flex:1; background:#f3f4f6; border-radius:8px; text-align:center; padding:6px 2px; }
+  .tiles b { display:block; font-size:1.05rem; } .tiles span { font-size:.62rem; color:#6b7280; }
+  .sec { color:#1d4ed8; font-weight:700; margin:12px 0 4px; padding-top:10px; border-top:1px solid #e5e7eb; }
+  .row { display:flex; justify-content:space-between; gap:8px; margin:3px 0; } .row i { font-style:normal; font-weight:700; white-space:nowrap; }
+  .vis { margin:6px 0; } .vis small { display:block; color:#6b7280; } .vis em { display:block; font-style:normal; color:#0e7490; font-size:.8rem; }
+  .muted { color:#6b7280; font-size:.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📱 ตัวอย่างหน้าจอระบบเช็คอิน</h1>
+  <p class="lead">BNI Empower · ศูนย์ประชุม KICE ขอนแก่น</p>
+  <p class="note">หน้านี้เป็นภาพตัวอย่างเท่านั้น กดอะไรไม่บันทึก · ชื่อ Visitor เป็นชื่อสมมติ</p>
+  <nav class="tabs"><a href="#m">👤 สมาชิก</a><a href="#s">🔄 ส่งซัพ</a><a href="#v">🤝 Visitor</a><a href="#r">📋 รายงานไลน์</a></nav>
+
+  <div class="grid" id="m">
+    <figure>
+      <figcaption>1. สมาชิก — เลือกชื่อ<small>ครั้งแรกครั้งเดียว</small></figcaption>
+      <div class="phone">
+        <header><h2>BNI Empower</h2><div class="date">วันศุกร์ที่ 4 ธ.ค. 2569 · เริ่มประชุม 07:00 น.</div><div class="clock">06:12:45</div></header>
+        <div class="card">
+          <div class="seg"><span class="on">👤 สมาชิก</span><span>🔄 ส่งซัพ</span><span>🤝 Visitor</span></div>
+          <h3>เลือกชื่อของคุณ (ครั้งแรกครั้งเดียว)</h3>
+          <div class="in f">piya</div>
+          <div class="names"><div>Piyada Kamtaseela</div><div style="background:#e8eefc;font-weight:700">Piyakorn Sorniam</div><div>Piyaphat Kaewkitti</div></div>
+          <p class="tiny">ชื่อจะผูกกับมือถือเครื่องนี้ ครั้งต่อไปสแกนแล้วเช็คอินได้ทันที</p>
+        </div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>2. สมาชิก — ยืนยัน<small>&nbsp;</small></figcaption>
+      <div class="phone">
+        <header><h2>BNI Empower</h2><div class="date">วันศุกร์ที่ 4 ธ.ค. 2569 · เริ่มประชุม 07:00 น.</div><div class="clock">06:12:50</div></header>
+        <div class="card"><div class="who">ยืนยันว่าคุณคือ<br><b>Piyakorn Sorniam</b></div><div class="btn">ใช่ เช็คอินเลย</div><div class="ghost">ไม่ใช่ เลือกใหม่</div></div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>3. สมาชิก — สำเร็จ<small>ครั้งต่อไปสแกนแล้วขึ้นหน้านี้ทันที</small></figcaption>
+      <div class="phone">
+        <header><h2>BNI Empower</h2><div class="date">วันศุกร์ที่ 4 ธ.ค. 2569 · เริ่มประชุม 07:00 น.</div><div class="clock">06:12:52</div></header>
+        <div class="res"><div class="ic">✅</div><b>เช็คอินสำเร็จ — ตรงเวลา</b><div class="big">06:12 น.</div>Piyakorn Sorniam · มาเป็นคนที่ 2 🏆</div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="grid" id="s" style="margin-top:30px">
+    <figure>
+      <figcaption>4. ส่งซัพ — เลือกชื่อสมาชิกที่มาแทน<small>ตัวแทนใช้มือถือของตัวเอง</small></figcaption>
+      <div class="phone">
+        <header><h2>BNI Empower</h2><div class="date">วันศุกร์ที่ 4 ธ.ค. 2569 · เริ่มประชุม 07:00 น.</div><div class="clock">06:35:10</div></header>
+        <div class="card">
+          <div class="seg"><span>👤 สมาชิก</span><span class="on">🔄 ส่งซัพ</span><span>🤝 Visitor</span></div>
+          <h3>ส่งซัพ (ตัวแทนเข้าประชุมแทนสมาชิก)</h3>
+          <p class="muted" style="margin:0 0 8px">ตัวแทนเลือกชื่อสมาชิกที่มาแทน ระบบจะบันทึกว่าสมาชิกคนนั้น “ส่งซัพ” และไม่ผูกมือถือเครื่องนี้</p>
+          <div class="in f">kitti</div>
+          <div class="names"><div style="background:#e8eefc;font-weight:700">Kittipong Muankhoksoong</div><div>Kittipong Thawongklang</div></div>
+        </div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>5. ส่งซัพ — ยืนยัน<small>&nbsp;</small></figcaption>
+      <div class="phone">
+        <header><h2>BNI Empower</h2><div class="date">วันศุกร์ที่ 4 ธ.ค. 2569 · เริ่มประชุม 07:00 น.</div><div class="clock">06:35:15</div></header>
+        <div class="card"><div class="who">ยืนยันว่าคุณมาเป็นตัวแทน (ซัพ) ของ<br><b>Kittipong Muankhoksoong</b></div><div class="btn">ใช่ ส่งซัพ</div><div class="ghost">ไม่ใช่ เลือกใหม่</div></div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>6. ส่งซัพ — สำเร็จ<small>&nbsp;</small></figcaption>
+      <div class="phone">
+        <header><h2>BNI Empower</h2><div class="date">วันศุกร์ที่ 4 ธ.ค. 2569 · เริ่มประชุม 07:00 น.</div><div class="clock">06:35:17</div></header>
+        <div class="res"><div class="ic">🔄</div><b>บันทึกส่งซัพเรียบร้อย</b><div class="big">06:35 น.</div>ตัวแทนของ Kittipong Muankhoksoong · ขอบคุณที่มาร่วมประชุม</div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="grid" id="v" style="margin-top:30px">
+    <figure>
+      <figcaption>7. Visitor — กรอกข้อมูล<small>* = ต้องกรอก</small></figcaption>
+      <div class="phone">
+        <header><h2>BNI Empower</h2><div class="date">วันศุกร์ที่ 4 ธ.ค. 2569 · เริ่มประชุม 07:00 น.</div><div class="clock">06:40:02</div></header>
+        <div class="card">
+          <div class="seg"><span>👤 สมาชิก</span><span>🔄 ส่งซัพ</span><span class="on">🤝 Visitor</span></div>
+          <h3 style="text-align:center;font-size:1.05rem;margin:0">🙏 ยินดีต้อนรับสู่ BNI Empower</h3>
+          <p class="tiny" style="margin:0 0 10px">กรุณากรอกข้อมูลเพื่อลงทะเบียน Visitor</p>
+          <div class="lab">ชื่อ *</div><div class="in f">สมชาย</div>
+          <div class="lab">ชื่อเล่น</div><div class="in f">ชาย</div>
+          <div class="lab">นามสกุล *</div><div class="in f">ใจดี</div>
+          <div class="lab">ชื่อบริษัท</div><div class="in f">บจก. ใจดีการค้า</div>
+          <div class="lab">เบอร์ติดต่อ *</div><div class="in f">081-234-5678</div>
+          <div class="lab">LINE ID</div><div class="in f">somchai.j</div>
+          <div class="lab">ใครเชิญมา</div><div class="in f">Meesitt Puapitayatorn</div>
+          <div class="btn">ส่งข้อมูล</div>
+        </div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>8. Visitor — สำเร็จ + เพิ่มเพื่อน LINE<small>ปุ่มเขียวเปิด https://lin.ee/YtyLpif</small></figcaption>
+      <div class="phone">
+        <header><h2>BNI Empower</h2><div class="date">วันศุกร์ที่ 4 ธ.ค. 2569 · เริ่มประชุม 07:00 น.</div><div class="clock">06:40:30</div></header>
+        <div class="res"><div class="ic">🙏</div><b>ขอบคุณที่มาร่วมประชุม</b><div class="big">06:40 น.</div>สมชาย ใจดี · ลงทะเบียน Visitor เรียบร้อยแล้ว
+          <a class="oa" href="https://lin.ee/YtyLpif" target="_blank" rel="noopener">➕ เพิ่มเพื่อน LINE BNI Empower</a>
+          <div class="tiny" style="color:inherit">กดเพิ่มเพื่อนเพื่อรับข่าวสารและการติดต่อจากทีมงาน</div></div>
+      </div>
+    </figure>
+  </div>
+
+  <h1 id="r" style="margin-top:34px">📋 รายงานในห้องไลน์ขุนพล (08:00 น.)</h1>
+  <p class="lead" style="margin-bottom:14px">ตัวอย่างตัวเลขสมมติ · รายการขาดตัดให้สั้น</p>
+  <div class="chat">
+    <div class="bot"><div class="av">BNI</div>
+      <div class="bub">
+        <div class="bh"><b>📋 สรุปเช็คอิน BNI Empower</b><br><span class="chip">📅 วันศุกร์ที่ 4 ธ.ค. 2569</span></div>
+        <div class="bb">
+          <div class="tiles"><div><b>44/50</b><span>มาประชุม</span></div><div><b style="color:#0f8a4f">41</b><span>ตรงเวลา</span></div><div><b style="color:#b45309">3</b><span>มาสาย</span></div><div><b style="color:#b91c1c">3</b><span>ขาด</span></div><div><b style="color:#0e7490">2</b><span>ส่งซัพ</span></div><div><b style="color:#3730a3">1</b><span>ลา</span></div></div>
+          <p class="muted" style="margin:8px 0 0">▶ ยังไม่ได้กดเปิดประชุม · Visitor 2 คน</p>
+          <div class="sec">🏆 มาเช้าสุด 3 อันดับ</div>
+          <div class="row"><span>🥇 Piyapong Phanthanawiboon</span><i>05:41 น.</i></div>
+          <div class="row"><span>🥈 Piyakorn Sorniam</span><i>05:48 น.</i></div>
+          <div class="row"><span>🥉 Nutdanai Ongkosit</span><i>05:55 น.</i></div>
+          <div class="sec">⏰ มาสาย (3)</div>
+          <div class="row"><span>📍 Sumon Manchanda<br><span class="muted">ถึง 07:04 น. · สายสะสม 1 ครั้ง</span></span><i style="color:#b45309">4 นาที</i></div>
+          <div class="row"><span class="muted">… อีก 2 คน</span></div>
+          <div class="sec">🔄 ส่งซัพ (2)</div>
+          <div class="row"><span>• Kittipong Muankhoksoong</span><i style="color:#0e7490">ส่งซัพ 06:35</i></div>
+          <div class="row"><span>• Usanee Phonpetch</span><i style="color:#0e7490">ส่งซัพ 06:51</i></div>
+          <div class="sec">❌ ขาดประชุม (3)</div>
+          <div class="row"><span>🟡 Weerachai Maneerat</span><i style="color:#92400e">ขาดสะสม 1/3</i></div>
+          <div class="row"><span class="muted">… อีก 2 คน</span></div>
+          <div class="sec">📝 ลา (1)</div>
+          <div class="row"><span>• Naphat Malikul</span><i style="color:#3730a3">ลาสะสม 1</i></div>
+          <div class="sec">🤝 Visitor (2)</div>
+          <div class="vis"><b>• สมชาย ใจดี (ชาย)</b><small>บจก. ใจดีการค้า · ☎ 081-234-5678 · LINE somchai.j</small><em>เชิญโดย Meesitt Puapitayatorn</em></div>
+          <div class="vis"><b>• สุดา รักงาน (ดา)</b><small>ร้านดอกไม้สุดา · ☎ 089-111-2222</small><em>เชิญโดย Aniwat Simluang</em></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:16px"><a href="index.html">ไปหน้าเช็คอินจริง</a> · <a href="howto.html">คู่มือภาพ</a></p>
+</div>
+</body>
+</html>
