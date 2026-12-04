@@ -515,6 +515,25 @@
         h("button", { text: "ส่งข้อความทดสอบ", onclick: async function () { watchLine(await call("admin_line_test")); } })])
     ]));
 
+    var g2auto = h("input", { id: "g2_auto", type: "checkbox" }); g2auto.checked = !!s.group2_auto;
+    box.appendChild(h("div", { class: "card" }, [
+      h("h2", { text: "กลุ่ม LINE ที่ 2 (รายงานแบบย่อ)" }),
+      h("p", { class: "muted", text: "รายงานมีเฉพาะ: 🏆 มาเช้าสุด 3 อันดับ · ⭐ มาถึงไม่เกิน " + (s.star_time || "06:30") + " น. · 🔄 ส่งซัพ · ⏰ มาสาย · ❌ ขาด · 📝 ลา" }),
+      h("p", { text: "สถานะ: " + (s.line_group2_set ? "✅ ลงทะเบียนแล้ว" : "❌ ยังไม่ลงทะเบียน") }),
+      h("ol", {}, [
+        h("li", { text: "เชิญบอท BNI EMPOWER KHONKAEN เข้ากลุ่ม LINE ที่ต้องการ" }),
+        h("li", { text: "พิมพ์คำว่า ลงทะเบียนกลุ่ม2 ในกลุ่มนั้น บอทจะตอบยืนยัน" }),
+        h("li", { text: "ในกลุ่มนั้นพิมพ์ สรุป เมื่อไรก็ได้ บอทตอบรายงานรอบล่าสุด (ไม่เสียโควตา LINE)" })]),
+      h("label", { style: "display:flex;gap:8px;align-items:center;color:inherit;font-size:1rem;margin-top:8px" }, [g2auto, "ส่งรายงานเข้ากลุ่มนี้อัตโนมัติตอนปิดรอบ"]),
+      h("p", { class: "muted", text: "⚠️ การส่งอัตโนมัติใช้โควตา LINE ฟรี 300 ข้อความ/เดือน เท่ากับจำนวนคนในกลุ่มต่อครั้ง (กลุ่มหลักใช้ไปประมาณ 31 ต่อครั้งอยู่แล้ว) ถ้าโควตาหมด รายงานและจดหมายเตือนของกลุ่มหลักจะส่งไม่ออกจนถึงเดือนถัดไป" }),
+      h("div", { class: "row", style: "margin-top:12px" }, [
+        h("button", { class: "primary", text: "บันทึก", onclick: function () { act("admin_save_settings", { p: { group2_auto: g2auto.checked } }, "บันทึกแล้ว"); } }),
+        s.line_group2_set ? h("button", { text: "ส่งรายงานรอบล่าสุดเข้ากลุ่ม 2 ตอนนี้", onclick: async function () {
+          var mid = D.meeting ? D.meeting.id : (D.meetings[0] && D.meetings[0].id); if (!mid) return toast("ยังไม่มีรอบประชุม");
+          if (confirm("ส่งรายงานแบบย่อเข้ากลุ่ม LINE ที่ 2 ตอนนี้? (ใช้โควตา LINE)")) watchLine(await call("admin_send_report2", { p_meeting_id: mid })); } }) : null,
+        s.line_group2_set ? h("button", { class: "small danger", text: "ยกเลิกกลุ่ม 2", onclick: function () { if (confirm("ยกเลิกการผูกกลุ่ม LINE ที่ 2?")) act("admin_save_settings", { p: { group2_clear: true } }, "ยกเลิกแล้ว"); } }) : null])
+    ]));
+
     if (W) {
       var wOn = h("input", { id: "w_on", type: "checkbox" }); wOn.checked = W.enabled;
       var wta = function (n, label) { var t = h("textarea", { id: "w_" + n, style: "width:100%;min-height:190px" }); t.value = W["warn_" + n]; return h("div", {}, [h("label", { for: "w_" + n, text: label }), t]); };
