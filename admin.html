@@ -91,6 +91,7 @@
       <button data-tab="stats">สรุปสะสม</button>
       <button data-tab="history">ประวัติ</button>
       <button data-tab="members">สมาชิก</button>
+      <button data-tab="tyfcb">💰 ยอดแนะนำ</button>
       <button data-tab="settings">ตั้งค่า / QR / LINE</button>
     </div>
 
@@ -98,6 +99,7 @@
     <div id="tab-stats" class="hidden"></div>
     <div id="tab-history" class="hidden"></div>
     <div id="tab-members" class="hidden"></div>
+    <div id="tab-tyfcb" class="hidden"></div>
     <div id="tab-settings" class="hidden"></div>
   </div>
 </div>
@@ -105,6 +107,7 @@
 <div id="toast" class="hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script>
 (function () {
@@ -586,6 +589,88 @@
       } })])]));
   }
 
+  // ---------- ยอดการแนะนำ (TYFCB) จากห้องข่าวสาร — สัปดาห์ = ศุกร์ 12:00 ถึง พฤหัส 20:00
+  var T = null, tWeek = null;
+  var TST = { ok: "นับยอด", unmatched: "ไม่พบชื่อ", outside: "นอกเวลา (ไม่นับ)", ignored: "ไม่นับ" };
+  var TSRC = { image: "รูป", text: "ข้อความ", manual: "เพิ่มเอง" };
+  function baht(n) { return "฿" + (+n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 }); }
+  function dtText(iso) { return new Date(iso).toLocaleString("th-TH", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }); }
+  async function loadTyfcb(week) {
+    var r = await call("admin_tyfcb", { p_week: week || tWeek || null });
+    if (r) { T = r; tWeek = r.week; renderTyfcb(); }
+  }
+  function tyfcbTotals() {
+    var tot = 0, cnt = 0; (T.summary || []).forEach(function (s) { tot += +s.total; cnt += +s.count; });
+    return { tot: tot, cnt: cnt, ppl: (T.summary || []).length };
+  }
+  function exportTyfcb() {
+    if (!window.XLSX) return toast("โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ กรุณารีเฟรชหน้า");
+    var x = tyfcbTotals();
+    var rows = [["ยอดการแนะนำประจำสัปดาห์ " + D.settings.org_name], [T.window], [], ["ลำดับ", "ชื่อสมาชิก", "จำนวนยอด", "ยอดรวม (บาท)"]];
+    T.summary.forEach(function (s, i) { rows.push([i + 1, s.name, +s.count, +s.total]); });
+    rows.push([], ["", "รวมทั้งหมด (" + x.ppl + " คน)", x.cnt, x.tot]);
+    var ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [{ wch: 8 }, { wch: 34 }, { wch: 12 }, { wch: 16 }];
+    var det = [["วันเวลา", "ชื่อสมาชิก", "ยอด (บาท)", "ที่มา", "สถานะ"]].concat(T.entries.map(function (e) {
+      return [dtText(e.posted_at), e.name || "", +e.amount || 0, TSRC[e.source] || e.source, TST[e.status] || e.status]; }));
+    var ws2 = XLSX.utils.aoa_to_sheet(det); ws2["!cols"] = [{ wch: 22 }, { wch: 34 }, { wch: 14 }, { wch: 10 }, { wch: 18 }];
+    function money(w, col) { Object.keys(w).forEach(function (k) { if (k[0] !== "!" && k.charAt(0) === col && typeof w[k].v === "number") w[k].z = "#,##0.00"; }); }
+    money(ws, "D"); money(ws2, "C");
+    var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "สรุป"); XLSX.utils.book_append_sheet(wb, ws2, "รายการ");
+    XLSX.writeFile(wb, "ยอดแนะนำ_" + T.week + ".xlsx");
+  }
+  function memberSelect(cur) {
+    return h("select", { "aria-label": "ชื่อสมาชิก", style: "max-width:220px" }, [h("option", { value: "", text: "— เลือกชื่อ —" })]
+      .concat((T.members || []).map(function (m) { return h("option", { value: m.id, text: m.name, selected: m.id === cur ? "selected" : null }); })));
+  }
+  function renderTyfcb() {
+    var box = $("tab-tyfcb"); box.textContent = "";
+    if (!T) { box.appendChild(h("p", { class: "muted", text: "กำลังโหลด…" })); return; }
+    var x = tyfcbTotals();
+    var wsel = h("select", { "aria-label": "เลือกสัปดาห์" }, T.weeks.map(function (w) { return h("option", { value: w.week, text: w.text, selected: w.week === T.week ? "selected" : null }); }));
+    wsel.onchange = function () { loadTyfcb(wsel.value); };
+    box.appendChild(h("div", { class: "card" }, [
+      h("h2", { text: "💰 ยอดการแนะนำประจำสัปดาห์ (ห้องข่าวสาร)" }),
+      h("div", { class: "row" }, [wsel, h("button", { class: "primary", text: "⬇ ดาวน์โหลด Excel", onclick: exportTyfcb }), h("button", { class: "small", text: "รีเฟรช", onclick: function () { loadTyfcb(); } })]),
+      h("p", { class: "muted", text: "นับยอดตั้งแต่ศุกร์ 12:00 น. ถึงพฤหัสบดี 20:00 น. · " + (T.current ? "สัปดาห์นี้ยังไม่ปิดยอด" : "ปิดยอดแล้ว") + " · ในกลุ่ม LINE พิมพ์ ยอด (สัปดาห์นี้) หรือ ยอดก่อน (สัปดาห์ที่แล้ว)" }),
+      h("div", { class: "tiles", style: "grid-template-columns:repeat(3,1fr)" }, [
+        h("div", { class: "tile" }, [h("b", { text: baht(x.tot) }), h("span", { text: "ยอดรวมทั้งสัปดาห์" })]),
+        h("div", { class: "tile" }, [h("b", { text: String(x.cnt) }), h("span", { text: "จำนวนยอด" })]),
+        h("div", { class: "tile" }, [h("b", { text: String(x.ppl) }), h("span", { text: "จำนวนคน" })])]),
+      T.summary.length ? h("div", { class: "tablewrap" }, [h("table", {}, [
+        h("thead", {}, [h("tr", {}, [h("th", { class: "num", text: "อันดับ" }), h("th", { text: "ชื่อสมาชิก" }), h("th", { class: "num", text: "จำนวนยอด" }), h("th", { class: "num", text: "ยอดรวม" })])]),
+        h("tbody", {}, T.summary.map(function (s, i) {
+          return h("tr", {}, [h("td", { class: "num", text: (["🥇", "🥈", "🥉"][i] || "") + " " + (i + 1) }), h("td", { text: s.name }), h("td", { class: "num", text: String(s.count) }), h("td", { class: "num", text: baht(s.total) })]);
+        }).concat([h("tr", {}, [h("td", {}), h("td", { style: "font-weight:700", text: "รวมทั้งหมด" }), h("td", { class: "num", style: "font-weight:700", text: String(x.cnt) }), h("td", { class: "num", style: "font-weight:700", text: baht(x.tot) })])]))])])
+        : h("p", { class: "muted", text: "ยังไม่มียอดที่นับในสัปดาห์นี้" })]));
+
+    var bad = T.entries.filter(function (e) { return e.status === "unmatched"; }).length;
+    box.appendChild(h("div", { class: "card" }, [
+      h("h2", { text: "รายการที่บอทเก็บได้ (" + T.entries.length + ")" + (bad ? " · ⚠️ ไม่พบชื่อ " + bad : "") }),
+      h("p", { class: "muted", text: "ตรวจ/แก้ชื่อ ยอด และสถานะได้ แล้วกดบันทึกทีละแถว · “ไม่พบชื่อ” = บอทอ่านชื่อไม่ตรงกับรายชื่อสมาชิก ให้เลือกชื่อแล้วตั้งเป็น “นับยอด” · “นอกเวลา” = โพสต์ระหว่างพฤหัส 20:00 ถึงศุกร์ 12:00 ไม่นับ (เปลี่ยนเป็นนับได้)" }),
+      T.entries.length ? h("div", { class: "tablewrap" }, [h("table", {}, [
+        h("thead", {}, [h("tr", {}, ["เวลาโพสต์", "ที่มา", "ชื่อ", "ยอด (บาท)", "สถานะ", ""].map(function (t) { return h("th", { text: t }); }))]),
+        h("tbody", {}, T.entries.map(function (e) {
+          var ms = memberSelect(e.member_id), amt = h("input", { type: "number", min: 0, step: "any", value: e.amount, style: "width:110px", "aria-label": "ยอด" });
+          var st = h("select", { "aria-label": "สถานะ" }, Object.keys(TST).map(function (k) { return h("option", { value: k, text: TST[k], selected: k === e.status ? "selected" : null }); }));
+          return h("tr", {}, [h("td", { text: dtText(e.posted_at) }), h("td", { text: TSRC[e.source] || e.source }),
+            h("td", {}, [ms, !e.member_id && e.name ? h("div", { class: "muted", text: "บอทอ่านได้: " + e.name }) : null]), h("td", {}, [amt]), h("td", {}, [st]),
+            h("td", {}, [h("div", { class: "row" }, [
+              h("button", { class: "small primary", text: "บันทึก", onclick: async function () {
+                if (await call("admin_tyfcb_save", { p_id: e.id, p_member_id: ms.value ? +ms.value : null, p_amount: +amt.value, p_status: st.value }, "บันทึกแล้ว")) loadTyfcb(); } }),
+              e.raw ? h("button", { class: "small", text: "ข้อความเดิม", onclick: function () { var d = $("dlg"); d.textContent = ""; d.appendChild(h("div", {}, [h("pre", { text: e.raw }), h("button", { text: "ปิด", onclick: function () { d.close(); } })])); d.showModal(); } }) : null,
+              h("button", { class: "small danger", text: "ลบ", onclick: async function () { if (confirm("ลบรายการนี้?") && await call("admin_tyfcb_save", { p_id: e.id, p_member_id: null, p_amount: null, p_status: "delete" }, "ลบแล้ว")) loadTyfcb(); } })])])]);
+        }))])]) : h("p", { class: "muted", text: "ยังไม่มีรายการ" })]));
+
+    var nm = memberSelect(null), na = h("input", { type: "number", min: 0, step: "any", placeholder: "ยอด (บาท)", style: "width:140px", "aria-label": "ยอด (บาท)" });
+    var nd = h("input", { type: "datetime-local", "aria-label": "วันเวลาโพสต์" });
+    nd.value = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16);
+    box.appendChild(h("div", { class: "card" }, [h("h2", { text: "เพิ่มยอดเอง" }),
+      h("p", { class: "muted", text: "ใช้เมื่อบอทเก็บไม่ได้ (เช่น รูปไม่ชัด) — วันเวลาเป็นตัวกำหนดว่าเข้าสัปดาห์ไหน" }),
+      h("div", { class: "row" }, [nm, na, nd, h("button", { class: "primary", text: "+ เพิ่ม", onclick: async function () {
+        if (!nm.value || !(+na.value > 0)) return toast("กรุณาเลือกชื่อและใส่ยอด");
+        if (await call("admin_tyfcb_save", { p_id: null, p_member_id: +nm.value, p_amount: +na.value, p_status: "ok", p_posted_at: nd.value + ":00+07:00" }, "เพิ่มแล้ว")) { tWeek = null; loadTyfcb(); } } })])]));
+  }
+
   function render() {
     renderToday(); renderStats(); renderHistory(); renderMembers();
     if (tab !== "settings" || !settingsDirty) renderSettings();
@@ -593,9 +678,9 @@
   function setTab(t) {
     tab = t;
     [].forEach.call($("tabs").children, function (b) { b.classList.toggle("on", b.dataset.tab === t); });
-    ["today", "stats", "history", "members", "settings"].forEach(function (x) { $("tab-" + x).classList.toggle("hidden", x !== t); });
+    ["today", "stats", "history", "members", "tyfcb", "settings"].forEach(function (x) { $("tab-" + x).classList.toggle("hidden", x !== t); });
   }
-  $("tabs").onclick = function (e) { if (e.target.dataset.tab) { setTab(e.target.dataset.tab); load(); } };
+  $("tabs").onclick = function (e) { if (e.target.dataset.tab) { setTab(e.target.dataset.tab); if (e.target.dataset.tab === "tyfcb") { renderTyfcb(); loadTyfcb(); } else load(); } };
   $("loginBtn").onclick = login;
   $("pass").onkeydown = function (e) { if (e.key === "Enter") login(); };
   $("logoutBtn").onclick = function () { logout(""); };
