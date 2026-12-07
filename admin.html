@@ -610,11 +610,11 @@
     T.summary.forEach(function (s, i) { rows.push([i + 1, s.name, +s.count, +s.total]); });
     rows.push([], ["", "รวมทั้งหมด (" + x.ppl + " คน)", x.cnt, x.tot]);
     var ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [{ wch: 8 }, { wch: 34 }, { wch: 12 }, { wch: 16 }];
-    var det = [["วันเวลา", "ชื่อสมาชิก", "ยอด (บาท)", "ที่มา", "สถานะ"]].concat(T.entries.map(function (e) {
-      return [dtText(e.posted_at), e.name || "", +e.amount || 0, TSRC[e.source] || e.source, TST[e.status] || e.status]; }));
-    var ws2 = XLSX.utils.aoa_to_sheet(det); ws2["!cols"] = [{ wch: 22 }, { wch: 34 }, { wch: 14 }, { wch: 10 }, { wch: 18 }];
+    var det = [["วันเวลา", "Thank you to", "From", "วันที่ในสลิป", "ยอด (บาท)", "ที่มา", "สถานะ"]].concat(T.entries.map(function (e) {
+      return [dtText(e.posted_at), e.name || "", e.from || "", e.slip_date || "", +e.amount || 0, TSRC[e.source] || e.source, TST[e.status] || e.status]; }));
+    var ws2 = XLSX.utils.aoa_to_sheet(det); ws2["!cols"] = [{ wch: 22 }, { wch: 30 }, { wch: 30 }, { wch: 12 }, { wch: 14 }, { wch: 10 }, { wch: 18 }];
     function money(w, col) { Object.keys(w).forEach(function (k) { if (k[0] !== "!" && k.charAt(0) === col && typeof w[k].v === "number") w[k].z = "#,##0.00"; }); }
-    money(ws, "D"); money(ws2, "C");
+    money(ws, "D"); money(ws2, "E");
     var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "สรุป"); XLSX.utils.book_append_sheet(wb, ws2, "รายการ");
     XLSX.writeFile(wb, "ยอดขอบคุณ_" + T.week + ".xlsx");
   }
@@ -637,7 +637,7 @@
         h("div", { class: "tile" }, [h("b", { text: String(x.cnt) }), h("span", { text: "จำนวนยอด" })]),
         h("div", { class: "tile" }, [h("b", { text: String(x.ppl) }), h("span", { text: "จำนวนคน" })])]),
       T.summary.length ? h("div", { class: "tablewrap" }, [h("table", {}, [
-        h("thead", {}, [h("tr", {}, [h("th", { class: "num", text: "อันดับ" }), h("th", { text: "ชื่อสมาชิก" }), h("th", { class: "num", text: "จำนวนยอด" }), h("th", { class: "num", text: "ยอดรวม" })])]),
+        h("thead", {}, [h("tr", {}, [h("th", { class: "num", text: "อันดับ" }), h("th", { text: "ชื่อสมาชิก (Thank you to)" }), h("th", { class: "num", text: "จำนวนสลิป" }), h("th", { class: "num", text: "ยอดรวม" })])]),
         h("tbody", {}, T.summary.map(function (s, i) {
           return h("tr", {}, [h("td", { class: "num", text: (["🥇", "🥈", "🥉"][i] || "") + " " + (i + 1) }), h("td", { text: s.name }), h("td", { class: "num", text: String(s.count) }), h("td", { class: "num", text: baht(s.total) })]);
         }).concat([h("tr", {}, [h("td", {}), h("td", { style: "font-weight:700", text: "รวมทั้งหมด" }), h("td", { class: "num", style: "font-weight:700", text: String(x.cnt) }), h("td", { class: "num", style: "font-weight:700", text: baht(x.tot) })])]))])])
@@ -663,12 +663,12 @@
       h("h2", { text: "รายการที่บอทเก็บได้ (" + T.entries.length + ")" + (bad ? " · ⚠️ ไม่พบชื่อ " + bad : "") }),
       h("p", { class: "muted", text: "ตรวจ/แก้ชื่อ ยอด และสถานะได้ แล้วกดบันทึกทีละแถว · “ไม่พบชื่อ” = บอทอ่านชื่อไม่ตรงกับรายชื่อสมาชิก ให้เลือกชื่อแล้วตั้งเป็น “นับยอด” · “ไม่นับ” = ไม่รวมในยอด" }),
       T.entries.length ? h("div", { class: "tablewrap" }, [h("table", {}, [
-        h("thead", {}, [h("tr", {}, ["เวลาโพสต์", "ที่มา", "ชื่อ", "ยอด (บาท)", "สถานะ", ""].map(function (t) { return h("th", { text: t }); }))]),
+        h("thead", {}, [h("tr", {}, ["เวลาโพสต์", "ที่มา", "Thank you to (นับอันดับ)", "From", "ยอด (บาท)", "สถานะ", ""].map(function (t) { return h("th", { text: t }); }))]),
         h("tbody", {}, T.entries.map(function (e) {
           var ms = memberSelect(e.member_id), amt = h("input", { type: "number", min: 0, step: "any", value: e.amount, style: "width:110px", "aria-label": "ยอด" });
           var st = h("select", { "aria-label": "สถานะ" }, Object.keys(TST).map(function (k) { return h("option", { value: k, text: TST[k], selected: k === e.status ? "selected" : null }); }));
           return h("tr", {}, [h("td", { text: dtText(e.posted_at) }), h("td", { text: TSRC[e.source] || e.source }),
-            h("td", {}, [ms, !e.member_id && e.name ? h("div", { class: "muted", text: "บอทอ่านได้: " + e.name }) : null]), h("td", {}, [amt]), h("td", {}, [st]),
+            h("td", {}, [ms, !e.member_id && e.name ? h("div", { class: "muted", text: "บอทอ่านได้: " + e.name }) : null]), h("td", { text: (e.from || "–") + (e.slip_date ? " · สลิป " + e.slip_date.split("-").reverse().join("/") : "") }), h("td", {}, [amt]), h("td", {}, [st]),
             h("td", {}, [h("div", { class: "row" }, [
               h("button", { class: "small primary", text: "บันทึก", onclick: async function () {
                 if (await call("admin_tyfcb_save", { p_id: e.id, p_member_id: ms.value ? +ms.value : null, p_amount: +amt.value, p_status: st.value }, "บันทึกแล้ว")) loadTyfcb(); } }),
