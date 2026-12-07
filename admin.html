@@ -91,7 +91,7 @@
       <button data-tab="stats">สรุปสะสม</button>
       <button data-tab="history">ประวัติ</button>
       <button data-tab="members">สมาชิก</button>
-      <button data-tab="tyfcb">💰 ยอดแนะนำ</button>
+      <button data-tab="tyfcb">💰 ยอดขอบคุณ</button>
       <button data-tab="settings">ตั้งค่า / QR / LINE</button>
     </div>
 
@@ -589,7 +589,7 @@
       } })])]));
   }
 
-  // ---------- ยอดการแนะนำ (TYFCB) จากห้องข่าวสาร — สัปดาห์ = ศุกร์ 12:00 ถึง พฤหัส 20:00
+  // ---------- ยอดขอบคุณทางธุรกิจ (TYFCB) จากห้องข่าวสาร — สัปดาห์ = ศุกร์ 00:01 ถึง พฤหัส 23:59
   var T = null, tWeek = null;
   var TST = { ok: "นับยอด", unmatched: "ไม่พบชื่อ", outside: "นอกเวลา (ไม่นับ)", ignored: "ไม่นับ" };
   var TSRC = { image: "รูป", text: "ข้อความ", manual: "เพิ่มเอง" };
@@ -606,7 +606,7 @@
   function exportTyfcb() {
     if (!window.XLSX) return toast("โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ กรุณารีเฟรชหน้า");
     var x = tyfcbTotals();
-    var rows = [["ยอดการแนะนำประจำสัปดาห์ " + D.settings.org_name], [T.window], [], ["ลำดับ", "ชื่อสมาชิก", "จำนวนยอด", "ยอดรวม (บาท)"]];
+    var rows = [["ยอดขอบคุณทางธุรกิจประจำสัปดาห์ " + D.settings.org_name], [T.window], [], ["ลำดับ", "ชื่อสมาชิก", "จำนวนยอด", "ยอดรวม (บาท)"]];
     T.summary.forEach(function (s, i) { rows.push([i + 1, s.name, +s.count, +s.total]); });
     rows.push([], ["", "รวมทั้งหมด (" + x.ppl + " คน)", x.cnt, x.tot]);
     var ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [{ wch: 8 }, { wch: 34 }, { wch: 12 }, { wch: 16 }];
@@ -616,7 +616,7 @@
     function money(w, col) { Object.keys(w).forEach(function (k) { if (k[0] !== "!" && k.charAt(0) === col && typeof w[k].v === "number") w[k].z = "#,##0.00"; }); }
     money(ws, "D"); money(ws2, "C");
     var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "สรุป"); XLSX.utils.book_append_sheet(wb, ws2, "รายการ");
-    XLSX.writeFile(wb, "ยอดแนะนำ_" + T.week + ".xlsx");
+    XLSX.writeFile(wb, "ยอดขอบคุณ_" + T.week + ".xlsx");
   }
   function memberSelect(cur) {
     return h("select", { "aria-label": "ชื่อสมาชิก", style: "max-width:220px" }, [h("option", { value: "", text: "— เลือกชื่อ —" })]
@@ -629,9 +629,9 @@
     var wsel = h("select", { "aria-label": "เลือกสัปดาห์" }, T.weeks.map(function (w) { return h("option", { value: w.week, text: w.text, selected: w.week === T.week ? "selected" : null }); }));
     wsel.onchange = function () { loadTyfcb(wsel.value); };
     box.appendChild(h("div", { class: "card" }, [
-      h("h2", { text: "💰 ยอดการแนะนำประจำสัปดาห์ (ห้องข่าวสาร)" }),
+      h("h2", { text: "💰 ยอดขอบคุณทางธุรกิจประจำสัปดาห์ (ห้องข่าวสาร)" }),
       h("div", { class: "row" }, [wsel, h("button", { class: "primary", text: "⬇ ดาวน์โหลด Excel", onclick: exportTyfcb }), h("button", { class: "small", text: "รีเฟรช", onclick: function () { loadTyfcb(); } })]),
-      h("p", { class: "muted", text: "นับยอดตั้งแต่ศุกร์ 12:00 น. ถึงพฤหัสบดี 20:00 น. · " + (T.current ? "สัปดาห์นี้ยังไม่ปิดยอด" : "ปิดยอดแล้ว") + " · ในกลุ่ม LINE พิมพ์ ยอด (สัปดาห์นี้) หรือ ยอดก่อน (สัปดาห์ที่แล้ว)" }),
+      h("p", { class: "muted", text: "นับยอดตั้งแต่ศุกร์ 00:01 น. ถึงพฤหัสบดี 23:59 น. (ตัดรอบทุกพฤหัส 23:59) · " + (T.current ? "สัปดาห์นี้ยังไม่ปิดยอด" : "ปิดยอดแล้ว") + " · ในกลุ่ม LINE พิมพ์ ยอดขอบคุณ (สัปดาห์นี้ + ยอดสะสม) หรือ ยอดขอบคุณก่อน (สัปดาห์ที่แล้ว)" }),
       h("div", { class: "tiles", style: "grid-template-columns:repeat(3,1fr)" }, [
         h("div", { class: "tile" }, [h("b", { text: baht(x.tot) }), h("span", { text: "ยอดรวมทั้งสัปดาห์" })]),
         h("div", { class: "tile" }, [h("b", { text: String(x.cnt) }), h("span", { text: "จำนวนยอด" })]),
@@ -643,10 +643,25 @@
         }).concat([h("tr", {}, [h("td", {}), h("td", { style: "font-weight:700", text: "รวมทั้งหมด" }), h("td", { class: "num", style: "font-weight:700", text: String(x.cnt) }), h("td", { class: "num", style: "font-weight:700", text: baht(x.tot) })])]))])])
         : h("p", { class: "muted", text: "ยังไม่มียอดที่นับในสัปดาห์นี้" })]));
 
+    var C = T.cumulative || { base: 0, system: 0, total: 0, base_from: new Date().toISOString() };
+    var bIn = h("input", { type: "number", min: 0, step: "any", value: C.base, style: "width:180px", "aria-label": "ยอดบันทึกเดิม (บาท)" });
+    var bFrom = h("input", { type: "datetime-local", "aria-label": "นับยอดจากระบบตั้งแต่" });
+    bFrom.value = new Date(new Date(C.base_from).getTime() + 7 * 3600e3).toISOString().slice(0, 16);
+    box.appendChild(h("div", { class: "card" }, [
+      h("h2", { text: "📈 ยอดสะสมทั้งหมด " + baht(C.total) }),
+      h("p", { class: "muted", text: "= ยอดบันทึกเดิม (จดมือ) " + baht(C.base) + " + ยอดจากห้องข่าวสารที่นับแล้ว " + baht(C.system) + " · ยอดนี้แสดงในคำสั่ง ยอดขอบคุณ" }),
+      h("div", { class: "row" }, [
+        h("label", {}, [h("span", { class: "muted", text: "ยอดบันทึกเดิม (บาท) " }), bIn]),
+        h("label", {}, [h("span", { class: "muted", text: "นับยอดจากระบบต่อตั้งแต่ " }), bFrom]),
+        h("button", { class: "primary", text: "บันทึกยอดเดิม", onclick: async function () {
+          if (bIn.value === "" || +bIn.value < 0) return toast("กรุณาใส่ยอดให้ถูกต้อง");
+          if (await call("admin_tyfcb_base", { p_base: +bIn.value, p_from: bFrom.value ? bFrom.value + ":00+07:00" : null }, "บันทึกยอดเดิมแล้ว")) loadTyfcb(); } })]),
+      h("p", { class: "muted", text: "ถ้าแก้ยอดจดมือให้รวมถึงสัปดาห์ล่าสุดแล้ว ให้เลื่อน “นับยอดจากระบบต่อตั้งแต่” ไปเป็นวันเวลาหลังจากนั้นด้วย เพื่อไม่ให้นับซ้ำ" })]));
+
     var bad = T.entries.filter(function (e) { return e.status === "unmatched"; }).length;
     box.appendChild(h("div", { class: "card" }, [
       h("h2", { text: "รายการที่บอทเก็บได้ (" + T.entries.length + ")" + (bad ? " · ⚠️ ไม่พบชื่อ " + bad : "") }),
-      h("p", { class: "muted", text: "ตรวจ/แก้ชื่อ ยอด และสถานะได้ แล้วกดบันทึกทีละแถว · “ไม่พบชื่อ” = บอทอ่านชื่อไม่ตรงกับรายชื่อสมาชิก ให้เลือกชื่อแล้วตั้งเป็น “นับยอด” · “นอกเวลา” = โพสต์ระหว่างพฤหัส 20:00 ถึงศุกร์ 12:00 ไม่นับ (เปลี่ยนเป็นนับได้)" }),
+      h("p", { class: "muted", text: "ตรวจ/แก้ชื่อ ยอด และสถานะได้ แล้วกดบันทึกทีละแถว · “ไม่พบชื่อ” = บอทอ่านชื่อไม่ตรงกับรายชื่อสมาชิก ให้เลือกชื่อแล้วตั้งเป็น “นับยอด” · “ไม่นับ” = ไม่รวมในยอด" }),
       T.entries.length ? h("div", { class: "tablewrap" }, [h("table", {}, [
         h("thead", {}, [h("tr", {}, ["เวลาโพสต์", "ที่มา", "ชื่อ", "ยอด (บาท)", "สถานะ", ""].map(function (t) { return h("th", { text: t }); }))]),
         h("tbody", {}, T.entries.map(function (e) {
