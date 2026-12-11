@@ -67,6 +67,12 @@
   @media (max-width:520px) { .counts { grid-template-columns:repeat(2,1fr); } }
   ol { padding-left:20px; margin:6px 0; } ol li { margin-bottom:4px; }
   code { background:#eef1f8; padding:1px 6px; border-radius:6px; word-break:break-all; }
+  #pinMap { height:56vh; min-height:280px; border-radius:12px; border:1px solid var(--line); margin:10px 0; }
+  .sched { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .sched b { font-weight:600; }
+  .logrow { padding:8px 0; border-bottom:1px solid var(--line); font-size:.93rem; }
+  .logrow small { color:var(--muted); display:block; }
+  @media (max-width:600px) { .wrap { padding:10px; } button { padding:10px 14px; } button.small { padding:7px 11px; } }
   @media (max-width:600px) { .tiles { grid-template-columns:repeat(2,1fr); } .top3 { grid-template-columns:1fr; } }
   @media print { body * { visibility:hidden; } #qrcard, #qrcard * { visibility:visible; } #qrcard { position:absolute; left:0; top:0; width:100%; border:0; text-align:center; } #qrcard button { display:none; } #qr svg { width:420px; height:420px; } }
 </style>
@@ -91,7 +97,9 @@
       <button data-tab="stats">สรุปสะสม</button>
       <button data-tab="history">ประวัติ</button>
       <button data-tab="members">สมาชิก</button>
+      <button data-tab="plan">📅 วันประชุม · 📍 หมุด</button>
       <button data-tab="tyfcb">💰 ยอดขอบคุณ</button>
+      <button data-tab="log">📜 บันทึกการแก้ไข</button>
       <button data-tab="settings">ตั้งค่า / QR / LINE</button>
     </div>
 
@@ -99,7 +107,9 @@
     <div id="tab-stats" class="hidden"></div>
     <div id="tab-history" class="hidden"></div>
     <div id="tab-members" class="hidden"></div>
+    <div id="tab-plan" class="hidden"></div>
     <div id="tab-tyfcb" class="hidden"></div>
+    <div id="tab-log" class="hidden"></div>
     <div id="tab-settings" class="hidden"></div>
   </div>
 </div>
@@ -289,6 +299,7 @@
     box.textContent = "";
     if (viewId) kids.push(h("div", { class: "row", style: "margin-bottom:10px" }, [h("button", { class: "small", text: "← กลับไปวันนี้", onclick: function () { viewId = null; load(); } })]));
     if (!m) {
+      kids.push(pinShortcut());
       kids.push(h("div", { class: "card" }, [
         h("h2", { text: "วัน" + D.today_text }),
         h("p", { class: "muted", text: D.is_meeting_day ? "ยังไม่มีใครเช็คอิน รอบประชุมจะถูกสร้างเมื่อมีคนสแกนคนแรก หรือเมื่อกดเปิดประชุม" : "วันนี้ไม่ใช่วันประชุมตามกำหนด — สร้างรอบพิเศษเพื่อทดสอบระบบหรือประชุมนอกรอบได้ (รอบพิเศษไม่ปิดอัตโนมัติ ต้องกดปิดรอบเอง)" }),
@@ -297,6 +308,7 @@
       ]));
       kids.forEach(function (k) { box.appendChild(k); }); return;
     }
+    if (!viewId) kids.push(pinShortcut());
     var rows = D.rows, on = 0, late = 0, abs = 0, exc = 0;
     rows.forEach(function (r) { if (r.status === "ontime") on++; else if (r.status === "late") late++; else if (r.status === "absent") abs++; else exc++; });
     var open = !m.finalized_at;
@@ -465,8 +477,9 @@
         f("s_org", "ชื่อการประชุม", "text", s.org_name),
         h("div", {}, [h("label", { for: "s_dow", text: "วันประชุมประจำสัปดาห์" }), dow]),
         f("s_open", "เริ่มสแกนได้ตั้งแต่", "time", s.checkin_open_time),
-        f("s_start", "เวลาเริ่มประชุม (หลังจากนี้ = สาย)", "time", s.start_time),
-        f("s_report", "เวลาปิดรับ + ส่งรายงาน", "time", s.report_time),
+        f("s_meet", "เวลาเริ่มประชุม", "time", s.meeting_time || "07:00"),
+        f("s_start", "อนุโลมถึง (หลังจากนี้ = มาสาย)", "time", s.start_time),
+        f("s_report", "เวลาปิดระบบลงทะเบียน", "time", s.report_time),
         f("s_star", "⭐ ได้ดาวถ้ามาถึงไม่เกิน", "time", s.star_time || "06:30"),
         f("s_lpa", "สายกี่ครั้ง = ขาด 1 ครั้ง", "number", s.late_per_absence, { min: 1 }),
         f("s_lim", "ขาดกี่ครั้ง = โทษสูงสุด", "number", s.absence_limit, { min: 1 }),
@@ -483,11 +496,12 @@
           navigator.geolocation.getCurrentPosition(function (p) { $("s_lat").value = p.coords.latitude.toFixed(6); $("s_lng").value = p.coords.longitude.toFixed(6); settingsDirty = true; toast("ได้ตำแหน่งแล้ว (คลาดเคลื่อน ±" + Math.round(p.coords.accuracy) + " ม.) — อย่าลืมกดบันทึก"); },
             function () { toast("หาตำแหน่งไม่ได้ กรุณาอนุญาตการเข้าถึงตำแหน่ง"); }, { enableHighAccuracy: true, timeout: 20000 });
         } }),
-        h("button", { class: "small", text: "ดูบนแผนที่", onclick: function () { if ($("s_lat").value) window.open("https://www.google.com/maps?q=" + $("s_lat").value + "," + $("s_lng").value, "_blank", "noopener"); } })]),
+        h("button", { class: "primary", text: "🗺 ปักหมุดบนแผนที่", onclick: function () { openPin(); } }),
+        h("button", { class: "small", text: "ดูบน Google Maps", onclick: function () { if ($("s_lat").value) window.open("https://www.google.com/maps?q=" + $("s_lat").value + "," + $("s_lng").value, "_blank", "noopener"); } })]),
       h("div", { class: "row", style: "margin-top:16px" }, [h("button", { class: "primary", text: "บันทึกการตั้งค่า", onclick: async function () {
         var lat = $("s_lat").value, lng = $("s_lng").value;
         if ((lat === "") !== (lng === "")) return toast("กรุณาใส่ทั้งละติจูดและลองจิจูด");
-        await act("admin_save_settings", { p: { org_name: $("s_org").value, meeting_dow: +$("s_dow").value, checkin_open_time: $("s_open").value, start_time: $("s_start").value, report_time: $("s_report").value, star_time: $("s_star").value,
+        await act("admin_save_settings", { p: { org_name: $("s_org").value, meeting_dow: +$("s_dow").value, checkin_open_time: $("s_open").value, meeting_time: $("s_meet").value, start_time: $("s_start").value, report_time: $("s_report").value, star_time: $("s_star").value,
           late_per_absence: +$("s_lpa").value, absence_limit: +$("s_lim").value, count_from: $("s_from").value,
           site_lat: lat === "" ? null : +lat, site_lng: lng === "" ? null : +lng, radius_m: +$("s_rad").value } }, "บันทึกแล้ว");
       } }), h("span", { class: "muted", text: "การเปลี่ยนเวลามีผลกับรอบประชุมถัดไป" })])
@@ -686,16 +700,147 @@
         if (await call("admin_tyfcb_save", { p_id: null, p_member_id: +nm.value, p_amount: +na.value, p_status: "ok", p_posted_at: nd.value + ":00+07:00" }, "เพิ่มแล้ว")) { tWeek = null; loadTyfcb(); } } })])]));
   }
 
+  // ---------- 📍 ปักหมุดจุดเช็คอิน (ใช้บนมือถือได้)
+  var leafletP = null;
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    if (leafletP) return leafletP;
+    leafletP = new Promise(function (ok, bad) {
+      var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(css);
+      var js = document.createElement("script"); js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; js.onload = ok; js.onerror = function () { leafletP = null; bad(new Error("โหลดแผนที่ไม่ได้")); }; document.head.appendChild(js);
+    });
+    return leafletP;
+  }
+  function pinShortcut() {
+    var s = D.settings;
+    return h("div", { class: "card", style: "border-color:#c7d2fe;background:#f5f7ff" }, [
+      h("div", { class: "row", style: "justify-content:space-between" }, [
+        h("div", {}, [h("b", { text: "📍 จุดเช็คอิน" }), h("div", { class: "muted", text: s.site_lat === null ? "ยังไม่ได้ปักหมุด — ตอนนี้เช็คอินได้จากทุกที่" : "รัศมี " + s.radius_m + " ม. จากหมุด · เปิด " + s.checkin_open_time + " · เริ่ม " + (s.meeting_time || "") + " · สายหลัง " + s.start_time + " · ปิด " + s.report_time })]),
+        h("button", { class: "primary", text: "📍 ปักหมุดใหม่", onclick: function () { openPin(); } })])]);
+  }
+  async function openPin() {
+    var s = D.settings, dlg = $("dlg"); dlg.textContent = "";
+    var lat = s.site_lat, lng = s.site_lng, rad = s.radius_m || 100;
+    var info = h("p", { class: "muted", style: "margin:0", text: "กำลังโหลดแผนที่…" });
+    var radIn = h("input", { id: "pin_rad", type: "number", min: 20, step: 10, value: rad, style: "width:110px" });
+    var mapDiv = h("div", { id: "pinMap" });
+    var saveBtn = h("button", { class: "primary", text: "✅ บันทึกหมุดนี้" });
+    dlg.appendChild(h("div", {}, [
+      h("div", { class: "row", style: "justify-content:space-between" }, [h("h2", { text: "📍 ปักหมุดจุดเช็คอิน", style: "margin:0" }), h("button", { class: "small", text: "ปิด", onclick: function () { dlg.close(); } })]),
+      h("p", { class: "muted", style: "margin:6px 0 0", text: "กด “ใช้ตำแหน่งที่ฉันยืนอยู่” เมื่ออยู่ที่ห้องประชุม หรือแตะ/ลากหมุดบนแผนที่ สมาชิกต้องอยู่ในวงกลมจึงเช็คอินได้" }),
+      mapDiv, info,
+      h("div", { class: "row", style: "margin-top:10px" }, [h("label", { for: "pin_rad", style: "margin:0", text: "รัศมี (เมตร)" }), radIn]),
+      h("div", { class: "row", style: "margin-top:12px" }, [h("button", { class: "go", text: "🎯 ใช้ตำแหน่งที่ฉันยืนอยู่", onclick: gps }), saveBtn])]));
+    if (!dlg.open) dlg.showModal();
+    try { await loadLeaflet(); } catch (e) { info.textContent = "โหลดแผนที่ไม่ได้ — ยังใช้ปุ่ม “ใช้ตำแหน่งที่ฉันยืนอยู่” ได้"; mapDiv.classList.add("hidden"); }
+    var map = null, mk = null, circ = null;
+    function show() {
+      info.textContent = lat === null ? "ยังไม่ได้ปักหมุด" : "หมุด: " + (+lat).toFixed(6) + ", " + (+lng).toFixed(6) + " · รัศมี " + radIn.value + " ม.";
+      if (!map || lat === null) return;
+      var p = [lat, lng];
+      if (!mk) { mk = L.marker(p, { draggable: true }).addTo(map); mk.on("dragend", function () { var q = mk.getLatLng(); lat = q.lat; lng = q.lng; show(); }); circ = L.circle(p, { radius: +radIn.value, color: "#1f4fd8", fillOpacity: .12 }).addTo(map); }
+      mk.setLatLng(p); circ.setLatLng(p); circ.setRadius(+radIn.value || 100);
+    }
+    if (window.L && !mapDiv.classList.contains("hidden")) {
+      map = L.map(mapDiv).setView(lat === null ? [16.4322, 102.8236] : [lat, lng], lat === null ? 13 : 17);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+      map.on("click", function (e) { lat = e.latlng.lat; lng = e.latlng.lng; show(); });
+      setTimeout(function () { map.invalidateSize(); }, 200);
+    }
+    radIn.oninput = show;
+    function gps() {
+      if (!navigator.geolocation) return toast("อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง");
+      info.textContent = "กำลังหาตำแหน่ง… (เปิด GPS ไว้)";
+      navigator.geolocation.getCurrentPosition(function (p) {
+        lat = p.coords.latitude; lng = p.coords.longitude; show();
+        if (map) map.setView([lat, lng], 18);
+        info.textContent += " · GPS คลาดเคลื่อน ±" + Math.round(p.coords.accuracy) + " ม." + (p.coords.accuracy > 50 ? " (ค่อนข้างมาก ลองออกไปที่โล่งแล้วกดใหม่)" : "");
+      }, function () { info.textContent = "หาตำแหน่งไม่ได้ — กรุณาอนุญาตการเข้าถึงตำแหน่งในเบราว์เซอร์"; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    }
+    saveBtn.onclick = async function () {
+      if (lat === null) return toast("ยังไม่ได้เลือกตำแหน่ง");
+      var r = Math.max(20, +radIn.value || 100);
+      if (!confirm("บันทึกหมุดใหม่ รัศมี " + r + " ม.?\nสมาชิกต้องอยู่ในวงกลมนี้จึงจะเช็คอินได้")) return;
+      if (await call("admin_set_pin", { p_lat: +(+lat).toFixed(6), p_lng: +(+lng).toFixed(6), p_radius: r }, "บันทึกหมุดแล้ว ✅")) { dlg.close(); settingsDirty = false; load(); }
+    };
+    show();
+  }
+
+  // ---------- 📅 วันประชุม (ย้ายวัน / งด / เพิ่มวันพิเศษ)
+  var SC = null;
+  async function loadPlan(action, date) {
+    var r = await call("admin_schedule", { p_action: action || "list", p_date: date || null }, action && action !== "list" ? "บันทึกแล้ว" : null);
+    if (r) { SC = r; renderPlan(); if (action && action !== "list") load(); }
+  }
+  function renderPlan() {
+    var box = $("tab-plan"); box.textContent = "";
+    box.appendChild(pinShortcut());
+    if (!SC) { box.appendChild(h("p", { class: "muted", text: "กำลังโหลด…" })); return; }
+    var t = SC.times, days = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+    var lab = { auto: "ประชุมตามปกติ", scheduled: "ประชุม (ตั้งไว้แล้ว)", cancelled: "🚫 งดประชุม", done: "✅ จบแล้ว" };
+    var dIn = h("input", { id: "p_date", type: "date", min: SC.today, style: "flex:1;min-width:160px" });
+    box.appendChild(h("div", { class: "card" }, [
+      h("h2", { text: "📅 วันประชุมที่จะถึง" }),
+      h("p", { class: "muted", text: "ทุกวัน" + days[D.settings.meeting_dow] + " · เปิดลงทะเบียน " + t.open + " · เริ่มประชุม " + t.meeting + " · อนุโลมถึง " + t.late_after + " · ปิดระบบ " + t.close + " น. (แก้เวลาได้ที่แท็บตั้งค่า)" }),
+      h("div", {}, SC.list.map(function (x) {
+        var btn = null;
+        if (x.state === "auto" || x.state === "scheduled") btn = h("button", { class: "small danger", text: x.regular ? "งดประชุมวันนี้" : "ลบวันพิเศษนี้", onclick: function () { if (confirm((x.regular ? "งดประชุม" : "ลบวันประชุมพิเศษ") + " วัน" + x.date_text + "?")) loadPlan("cancel", x.date); } });
+        else if (x.state === "cancelled") btn = h("button", { class: "small", text: "↩ ยกเลิกการงด", onclick: function () { loadPlan("restore", x.date); } });
+        return h("div", { class: "sched" }, [h("div", {}, [h("b", { text: x.date_text }), " ", h("span", { class: "chip " + (x.state === "cancelled" ? "st-absent" : x.state === "done" ? "" : x.regular ? "st-ontime" : "st-late"), text: lab[x.state] + (x.regular ? "" : " · วันพิเศษ") })]), btn]);
+      })),
+      h("h2", { text: "➕ เพิ่มวันประชุมพิเศษ / ย้ายวัน", style: "margin-top:20px" }),
+      h("p", { class: "muted", text: "ถ้าย้ายวัน: กด “งดประชุมวันนี้” ที่วันศุกร์เดิม แล้วเพิ่มวันใหม่ด้านล่าง วันใหม่ใช้เวลาเดียวกับปกติ (เปิด " + t.open + " · สายหลัง " + t.late_after + " · ปิด " + t.close + ")" }),
+      h("div", { class: "row" }, [dIn, h("button", { class: "primary", text: "เพิ่มวันประชุม", onclick: function () { if (!dIn.value) return toast("เลือกวันที่ก่อน"); loadPlan("add", dIn.value); } })])
+    ]));
+    box.appendChild(h("div", { class: "card" }, [h("h2", { text: "♻️ รีเซ็ตรายชื่ออัตโนมัติ" }),
+      h("p", { class: "muted", style: "margin:0", text: "หลังปิดระบบลงทะเบียนทุกครั้ง ระบบจะล้างการผูกมือถือของทุกคน รายชื่อทุกคนจะกลับมาให้เลือกใหม่ในการประชุมครั้งถัดไป (ประวัติการเข้าประชุมยังเก็บไว้ครบใน Supabase)" })]));
+  }
+
+  // ---------- 📜 บันทึกการแก้ไขของผู้ดูแล
+  var LG = null;
+  async function loadLog() { var r = await call("admin_log", { p_limit: 300 }); if (r) { LG = r; renderLog(); } }
+  var FL = { status: "สถานะ", checked_at: "เวลาเช็คอิน", late_minutes: "นาทีที่สาย", site_lat: "หมุด (ละติจูด)", site_lng: "หมุด (ลองจิจูด)", radius_m: "รัศมี", checkin_open_time: "เวลาเปิด", meeting_time: "เวลาเริ่มประชุม", start_time: "สายหลัง", report_time: "เวลาปิด", star_time: "เวลาได้ดาว", meeting_dow: "วันประชุม", name: "ชื่อ", active: "ใช้งาน", adj_late: "สายยกมา", adj_absent: "ขาดยกมา", adj_excused: "ลายกมา", score: "คะแนน", note: "หมายเหตุ", cancelled: "งดประชุม", meeting_date: "วันที่", amount: "ยอดเงิน" };
+  function fv(k, v) { if (v === null || v === undefined) return "-"; if (k === "status") return ST[v] || v; if (k === "checked_at") return hhmm(v); if (typeof v === "boolean") return v ? "ใช่" : "ไม่"; return String(v); }
+  function describe(x) {
+    var o = x.old || {}, n = x.new || {}, who = x.member ? x.member + " " : "", when = x.meeting ? "(" + x.meeting + ") " : "";
+    if (x.tbl === "attendance") {
+      if (x.op === "insert") return "บันทึก " + who + when + "เป็น " + fv("status", n.status);
+      if (x.op === "delete") return "ลบรายการของ " + who + when;
+    }
+    if (x.tbl === "meetings") {
+      if (x.op === "insert") return (n.cancelled ? "งดประชุม " : "เพิ่มวันประชุม ") + (n.meeting_date || "");
+      if (x.op === "delete") return "ลบรอบประชุม " + (o.meeting_date || "");
+      if ("finalized_at" in n && n.finalized_at && !("cancelled" in n)) return "ปิดรอบประชุม " + (x.meeting || "");
+    }
+    var ks = Object.keys(n).filter(function (k) { return k !== "_ref" && k !== "edited_at" && k !== "id" && k !== "created_at"; });
+    var pre = { attendance: "แก้ ", settings: "ตั้งค่า ", members: "แก้ข้อมูลสมาชิก ", meetings: "แก้รอบประชุม " }[x.tbl] || (x.tbl + " แก้ ");
+    if (x.op === "update" && ks.length) return pre + who + when + ": " + ks.map(function (k) { return (FL[k] || k) + " " + fv(k, o[k]) + " → " + fv(k, n[k]); }).join(", ");
+    return x.tbl + " " + x.op + " " + who + when;
+  }
+  function renderLog() {
+    var box = $("tab-log"); box.textContent = "";
+    var card = h("div", { class: "card" }, [h("h2", { text: "📜 บันทึกการแก้ไขของผู้ดูแล" }),
+      h("p", { class: "muted", text: "ทุกการแก้ไขจากหน้าผู้ดูแล (มือถือหรือคอม) ถูกเก็บถาวรในฐานข้อมูล Supabase ตาราง checkin.admin_log พร้อมชื่อผู้แก้และเวลา" }),
+      h("button", { class: "small", text: "🔄 โหลดใหม่", onclick: loadLog })]);
+    if (!LG) card.appendChild(h("p", { class: "muted", text: "กำลังโหลด…" }));
+    else if (!LG.length) card.appendChild(h("p", { class: "muted", text: "ยังไม่มีการแก้ไข" }));
+    else LG.forEach(function (x) {
+      card.appendChild(h("div", { class: "logrow" }, [h("small", { text: new Date(x.at).toLocaleString("th-TH", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }) + " · โดย " + (x.admin_name || "-") }), describe(x)]));
+    });
+    box.appendChild(card);
+  }
+
   function render() {
     renderToday(); renderStats(); renderHistory(); renderMembers();
+    if (tab === "plan") renderPlan();
     if (tab !== "settings" || !settingsDirty) renderSettings();
   }
   function setTab(t) {
     tab = t;
     [].forEach.call($("tabs").children, function (b) { b.classList.toggle("on", b.dataset.tab === t); });
-    ["today", "stats", "history", "members", "tyfcb", "settings"].forEach(function (x) { $("tab-" + x).classList.toggle("hidden", x !== t); });
+    ["today", "stats", "history", "members", "plan", "tyfcb", "log", "settings"].forEach(function (x) { $("tab-" + x).classList.toggle("hidden", x !== t); });
   }
-  $("tabs").onclick = function (e) { if (e.target.dataset.tab) { setTab(e.target.dataset.tab); if (e.target.dataset.tab === "tyfcb") { renderTyfcb(); loadTyfcb(); } else load(); } };
+  $("tabs").onclick = function (e) { if (e.target.dataset.tab) { setTab(e.target.dataset.tab); var tt = e.target.dataset.tab; if (tt === "tyfcb") { renderTyfcb(); loadTyfcb(); } else if (tt === "plan") { renderPlan(); loadPlan(); } else if (tt === "log") { renderLog(); loadLog(); } else load(); } };
   $("loginBtn").onclick = login;
   $("pass").onkeydown = function (e) { if (e.key === "Enter") login(); };
   $("logoutBtn").onclick = function () { logout(""); };
