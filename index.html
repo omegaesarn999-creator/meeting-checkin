@@ -234,7 +234,7 @@
         too_early: ["🌙", "ยังไม่เปิดให้เช็คอิน", "เริ่มเช็คอินได้ตั้งแต่ " + (r.open_time || "") + " น.", true],
         no_location: ["📍", "ไม่ได้รับตำแหน่ง", "เปิด GPS แล้วลองอีกครั้ง", true],
         too_far: ["📍", "อยู่นอกพื้นที่ประชุม", "คุณอยู่ห่างจุดประชุมประมาณ " + (r.distance >= 1000 ? (r.distance / 1000).toFixed(1) + " กม." : r.distance + " ม.") + " (ต้องอยู่ภายใน " + (r.radius >= 1000 ? r.radius / 1000 + " กม." : r.radius + " ม.") + ")", true],
-        bound_other: ["📱", "ชื่อนี้ผูกกับมือถือเครื่องอื่นแล้ว", "หากเปลี่ยนเครื่อง กรุณาแจ้งผู้ดูแลให้รีเซ็ต", false],
+        bound_other: ["📱", "ชื่อนี้เช็คอินแล้วจากมือถือเครื่องอื่น", "หากไม่ใช่คุณ กรุณาแจ้งผู้ดูแล", false],
         inactive: ["🚫", "บัญชีถูกปิดใช้งาน", "กรุณาติดต่อผู้ดูแล", false],
         pick_member: ["👤", "กรุณาเลือกชื่อ", "", true]
       }[r.error] || ["⚠️", "เกิดข้อผิดพลาด", r.error || "", true];
@@ -325,7 +325,7 @@
     } catch (e) { return result("bad", "⚠️", "เชื่อมต่อไม่สำเร็จ", "", "ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง", true); }
     offset = new Date(state.now).getTime() - Date.now();
     $("org").textContent = state.org_name; document.title = "เช็คอิน " + state.org_name;
-    $("date").textContent = "วัน" + state.date_text + " · เริ่มประชุม " + state.start_time + " น.";
+    $("date").textContent = "วัน" + state.date_text + " · เริ่มประชุม " + state.start_time + " น." + (state.late_after && state.late_after !== state.start_time ? " (สายหลัง " + state.late_after + ")" : "");
     if (state.checkin) return showCheckin(state.checkin, state.me.name);
     var sv = !state.me && saved("mc_visitor");
     if (sv) return showVisitor(sv.name, sv.at);
