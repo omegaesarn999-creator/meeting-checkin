@@ -77,3 +77,5 @@ begin
     if n <> src then execute n; raise notice 'patched %', f; else raise notice 'unchanged %', f; end if;
   end loop;
 end $$;
+
+-- 2026-12-11 later (migration checkin_end_day_owner_unlock): unlocking (p_unlock = true) is owner-only: 'if not a.is_owner then raise exception ''ปลดล็อกได้เฉพาะผู้ดูแลหลักเท่านั้น'''
