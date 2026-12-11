@@ -340,6 +340,7 @@
       h("button", { class: "small", text: "📝 เปลี่ยนเป็นลา", onclick: function () { if (confirm("เปลี่ยน " + r.name + " จาก “ขาด” เป็น “ลา”?\nจะไม่นับเป็นขาด และจดหมายเตือนที่ยังไม่ส่งจะถูกยกเลิก")) act("admin_set_attendance", { p_meeting_id: mid, p_member_id: r.member_id, p_status: "excused" }, "เปลี่ยนเป็นลาแล้ว").then(function (ok) { if (ok) editNote(mid, r.member_id, r.name, ""); }); } }),
       w ? h("button", { class: "small danger", text: "ยืนยันขาด · ส่งจดหมายฉบับที่ " + w.level, onclick: async function () { if (confirm("ยืนยันว่า " + r.name + " ขาดประชุม และส่งจดหมายเตือนฉบับที่ " + w.level + " เข้ากลุ่ม LINE?")) watchLine(await act("admin_send_warning", { p_id: w.id })); } }) : null]);
   }
+  function isOwner() { return !!(A && A.me && A.me.is_owner); }
   function renderToday() {
     var box = $("tab-today"), m = D.meeting, kids = [];
     box.textContent = "";
@@ -369,7 +370,7 @@
         h("p", { class: "muted", text: endedText + " · ข้อมูลทั้งหมดถูกเก็บไว้ในประวัติและล็อกไม่ให้แก้แล้ว" }),
         h("p", { text: "มา " + (on + late) + " · สาย " + late + " · ส่งซัพ " + sub + " · ลา " + exc + " · ขาด " + abs }),
         h("p", { class: "muted", text: "หน้านี้จะแสดงการประชุมครั้งถัดไปเองในวันประชุม (เปิดลงทะเบียน " + D.settings.checkin_open_time + " น.)" }),
-        h("button", { class: "small", text: "ดูรายละเอียด / ปลดล็อกเพื่อแก้ไข", onclick: function () { viewId = m.id; load(); } })]));
+        h("button", { class: "small", text: isOwner() ? "ดูรายละเอียด / ปลดล็อกเพื่อแก้ไข" : "ดูรายละเอียด", onclick: function () { viewId = m.id; load(); } })]));
       kids.forEach(function (k) { box.appendChild(k); }); return;
     }
     if (!viewId) kids.push(pinShortcut());
@@ -384,7 +385,8 @@
     ]);
     if (ended) head.appendChild(h("div", { class: "row", style: "background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:10px;margin-bottom:10px;justify-content:space-between" }, [
       h("span", { text: "🔒 " + endedText + " — ล็อกการแก้ไขอยู่" }),
-      h("button", { class: "small", text: "🔓 ปลดล็อกเพื่อแก้ไข", onclick: function () { if (confirm("ปลดล็อกรอบนี้เพื่อแก้ไข?\nแก้เสร็จแล้วกด “จบวัน” อีกครั้ง")) act("admin_end_day", { p_meeting_id: m.id, p_unlock: true }, "ปลดล็อกแล้ว"); } })]));
+      isOwner() ? h("button", { class: "small", text: "🔓 ปลดล็อกเพื่อแก้ไข", onclick: function () { if (confirm("ปลดล็อกรอบนี้เพื่อแก้ไข?\nแก้เสร็จแล้วกด “จบวัน” อีกครั้ง")) act("admin_end_day", { p_meeting_id: m.id, p_unlock: true }, "ปลดล็อกแล้ว"); } })
+        : h("span", { class: "muted", text: "ปลดล็อกได้เฉพาะผู้ดูแลหลัก" })]));
     if (open && !m.opened_at) head.appendChild(h("button", { class: "big go", text: "▶ เปิดประชุม (หลังจากนี้นับเป็นมาสาย)", onclick: function () { if (confirm("ยืนยันเปิดประชุมตอนนี้?\nคนที่สแกนหลังจากนี้จะนับเป็นมาสาย")) act("admin_open_meeting", {}, "เปิดประชุมแล้ว"); } }));
     var actions = h("div", { class: "row", style: "margin-top:12px" });
     if (open && m.opened_at) actions.appendChild(h("button", { class: "small", text: "ยกเลิกการกดเปิดประชุม", onclick: function () { if (confirm("ยกเลิกการกดเปิดประชุม และคำนวณสถานะสายใหม่?")) act("admin_undo_open", { p_meeting_id: m.id }, "ยกเลิกแล้ว"); } }));
@@ -395,7 +397,7 @@
     head.appendChild(actions);
     if (!ended) head.appendChild(h("button", { class: "big go", style: "margin-top:14px;background:#14213d;border-color:#14213d", text: "🏁 จบวัน — ล็อกข้อมูลและล้างหน้านี้", onclick: function () {
       if (confirm((open ? "ตอนนี้ยังเปิดรับเช็คอินอยู่ — กดจบวันจะปิดระบบทันที และคนที่ยังไม่เช็คอินจะเป็น “ขาด”\n\n" : "") +
-        "จบการประชุมวันนี้?\n• ข้อมูลทั้งหมดเก็บไว้ในประวัติ และล็อกไม่ให้แก้\n• ล้างการผูกมือถือของทุกคน\n• หน้า “วันนี้” จะว่าง รอการประชุมครั้งถัดไป\n(ถ้าต้องแก้ภายหลัง ปลดล็อกได้ในแท็บประวัติ)"))
+        "จบการประชุมวันนี้?\n• ข้อมูลทั้งหมดเก็บไว้ในประวัติ และล็อกไม่ให้แก้\n• ล้างการผูกมือถือของทุกคน\n• หน้า “วันนี้” จะว่าง รอการประชุมครั้งถัดไป\n(ถ้าต้องแก้ภายหลัง ผู้ดูแลหลักปลดล็อกได้ในแท็บประวัติ)"))
         act("admin_end_day", { p_meeting_id: m.id }, "จบวันแล้ว 🏁").then(function (ok) { if (ok) { viewId = null; load(); } });
     } }));
     kids.push(head);
