@@ -88,6 +88,26 @@
     <p class="muted hidden" id="setupNote" style="margin-top:10px">ระบบยังไม่มีผู้ดูแล — ตั้งชื่อผู้ใช้ (a-z, 0-9) และรหัสผ่าน (อย่างน้อย 8 ตัว) ของผู้ดูแลหลักคนแรก</p>
     <div class="row" style="margin-top:12px"><button class="primary" id="loginBtn">เข้าสู่ระบบ</button><span class="muted" id="loginMsg"></span></div>
     <p style="margin:14px 0 0"><a href="guide.html" target="_blank" rel="noopener" style="color:var(--brand)">📖 คู่มือการใช้งาน</a></p>
+    <p style="margin:10px 0 0"><button class="small" id="regOpen" type="button">✍️ สมัครเป็นผู้ดูแล</button></p>
+  </section>
+
+  <section id="register" class="card hidden" style="max-width:420px;margin:6vh auto">
+    <h1>สมัครเป็นผู้ดูแล</h1>
+    <p class="muted">กรอกข้อมูลแล้วกดส่งคำขอ ผู้ดูแลหลักจะตรวจและอนุมัติก่อน จึงจะเข้าสู่ระบบได้</p>
+    <label for="r_name">ชื่อ-นามสกุล (ชื่อเล่น)</label>
+    <input type="text" id="r_name" style="width:100%" autocomplete="name" maxlength="100">
+    <label for="r_phone">เบอร์โทร</label>
+    <input type="tel" id="r_phone" style="width:100%" autocomplete="tel" maxlength="30">
+    <label for="r_user">ตั้งชื่อผู้ใช้ (a-z, 0-9 ยาว 3-30 ตัว)</label>
+    <input type="text" id="r_user" style="width:100%" autocomplete="username" autocapitalize="none" maxlength="30">
+    <label for="r_pw">ตั้งรหัสผ่าน (อย่างน้อย 8 ตัว)</label>
+    <input type="password" id="r_pw" style="width:100%" autocomplete="new-password">
+    <label for="r_pw2">ยืนยันรหัสผ่าน</label>
+    <input type="password" id="r_pw2" style="width:100%" autocomplete="new-password">
+    <label for="r_note">ตำแหน่ง / หมายเหตุ (ไม่บังคับ)</label>
+    <input type="text" id="r_note" style="width:100%" maxlength="300">
+    <div class="row" style="margin-top:14px"><button class="primary" id="regSend" type="button">ส่งคำขอ</button><button id="regBack" type="button">กลับ</button></div>
+    <p class="muted" id="regMsg" style="margin:10px 0 0"></p>
   </section>
 
   <div id="app" class="hidden">
@@ -176,6 +196,7 @@
     var r = await call("admin_dashboard", { p_meeting_id: viewId });
     if (!r) return false;
     var w = await call("admin_warnings"); if (w) W = w;
+    var al = await call("admin_list_admins"); if (al) A = al;
     D = r; $("title").textContent = D.settings.org_name; render(); return true;
   }
   function logout(msg) {
@@ -297,6 +318,9 @@
   function renderToday() {
     var box = $("tab-today"), m = D.meeting, kids = [];
     box.textContent = "";
+    var nReq = (A && A.requests || []).length;
+    if (nReq && !viewId) kids.push(h("div", { class: "card", style: "border-color:#fbbf24;background:#fffbeb" }, [h("div", { class: "row", style: "justify-content:space-between" }, [
+      h("b", { text: "✍️ มีคำขอเป็นผู้ดูแล รออนุมัติ " + nReq + " คน" }), h("button", { class: "small primary", text: "ดูคำขอ", onclick: function () { setTab("settings"); loadAdmins(); } })])]));
     if (viewId) kids.push(h("div", { class: "row", style: "margin-bottom:10px" }, [h("button", { class: "small", text: "← กลับไปวันนี้", onclick: function () { viewId = null; load(); } })]));
     if (!m) {
       kids.push(pinShortcut());
@@ -576,7 +600,16 @@
       ]));
     }
 
-    var me = (A && A.me) || {}, admins = (A && A.admins) || [];
+    var me = (A && A.me) || {}, admins = (A && A.admins) || [], reqs = (A && A.requests) || [];
+    if (me.is_owner) box.appendChild(h("div", { class: "card", style: reqs.length ? "border-color:#fbbf24;background:#fffbeb" : "" }, [
+      h("h2", { text: "✍️ คำขอเป็นผู้ดูแล รออนุมัติ (" + reqs.length + ")" }),
+      reqs.length ? h("div", {}, reqs.map(function (r) {
+        return h("div", { class: "sched" }, [
+          h("div", {}, [h("b", { text: r.full_name }), h("div", { class: "muted", text: "ผู้ใช้: " + r.username + (r.phone ? " · โทร " + r.phone : "") + (r.note ? " · " + r.note : "") + " · " + new Date(r.created_at).toLocaleString("th-TH", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }) })]),
+          h("div", { class: "row" }, [
+            h("button", { class: "small go", text: "✅ อนุมัติ", onclick: async function () { if (confirm("อนุมัติ " + r.full_name + " (" + r.username + ") เป็นผู้ดูแล?\nจะแก้ข้อมูลการประชุมได้ทั้งหมด") && await call("admin_review_request", { p_id: r.id, p_approve: true }, "อนุมัติแล้ว")) loadAdmins(); } }),
+            h("button", { class: "small danger", text: "ไม่อนุมัติ", onclick: async function () { if (confirm("ไม่อนุมัติคำขอของ " + r.full_name + "?") && await call("admin_review_request", { p_id: r.id, p_approve: false }, "ปฏิเสธแล้ว")) loadAdmins(); } })])]);
+      })) : h("p", { class: "muted", style: "margin:0", text: "ยังไม่มีคำขอ · คนที่อยากเป็นผู้ดูแลกด “สมัครเป็นผู้ดูแล” ที่หน้าเข้าสู่ระบบ" })]));
     var ownerChk = h("input", { id: "a_owner", type: "checkbox" });
     box.appendChild(h("div", { class: "card", oninput: function () { settingsDirty = true; } }, [
       h("h2", { text: "ผู้ดูแลระบบ" }),
@@ -842,6 +875,19 @@
   }
   $("tabs").onclick = function (e) { if (e.target.dataset.tab) { setTab(e.target.dataset.tab); var tt = e.target.dataset.tab; if (tt === "tyfcb") { renderTyfcb(); loadTyfcb(); } else if (tt === "plan") { renderPlan(); loadPlan(); } else if (tt === "log") { renderLog(); loadLog(); } else load(); } };
   $("loginBtn").onclick = login;
+  $("regOpen").onclick = function () { $("login").classList.add("hidden"); $("register").classList.remove("hidden"); $("regMsg").textContent = ""; };
+  $("regBack").onclick = function () { $("register").classList.add("hidden"); $("login").classList.remove("hidden"); };
+  $("regSend").onclick = async function () {
+    var m = $("regMsg");
+    if ($("r_pw").value !== $("r_pw2").value) { m.textContent = "รหัสผ่านสองช่องไม่ตรงกัน"; return; }
+    m.textContent = "กำลังส่ง…"; $("regSend").disabled = true;
+    try {
+      await mcRpc("admin_request", { p_user: $("r_user").value, p_password: $("r_pw").value, p_name: $("r_name").value, p_phone: $("r_phone").value, p_note: $("r_note").value });
+      ["r_name", "r_phone", "r_user", "r_pw", "r_pw2", "r_note"].forEach(function (id) { $(id).value = ""; });
+      m.textContent = "✅ ส่งคำขอแล้ว รอผู้ดูแลหลักอนุมัติ เมื่ออนุมัติแล้วเข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่านที่ตั้งไว้ได้เลย";
+    } catch (e) { m.textContent = "ส่งไม่สำเร็จ: " + e.message; }
+    $("regSend").disabled = false;
+  };
   $("pass").onkeydown = function (e) { if (e.key === "Enter") login(); };
   $("logoutBtn").onclick = function () { logout(""); };
   // รีเฟรชอัตโนมัติขณะดูหน้ารอบประชุมวันนี้
