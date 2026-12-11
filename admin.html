@@ -416,7 +416,9 @@
         list.length ? h("div", {}, list.map(function (r) {
           return h("div", { class: "row", style: "gap:6px;padding:4px 0;border-bottom:1px solid var(--line)" }, [
             h("span", { text: "• " + r.name }), r.note ? h("span", { class: "muted", text: "— " + r.note }) : null,
-            !ended ? h("button", { class: "small", text: r.note ? "📝 แก้หมายเหตุ" : "📝 ใส่หมายเหตุ", onclick: function () { editNote(m.id, r.member_id, r.name, r.note); } }) : null]);
+            !ended ? h("button", { class: "small", text: r.note ? "📝 แก้หมายเหตุ" : "📝 ใส่หมายเหตุ", onclick: function () { editNote(m.id, r.member_id, r.name, r.note); } }) : null,
+            !ended ? statusSelect(r.member_id, r.status, r.name) : null,
+            !ended ? h("button", { class: "small", text: "🕒 ใส่เวลามาถึง", onclick: function () { editTime(m.id, r.member_id, r.name, r.checked_at, m.date_text); } }) : null]);
         })) : h("div", { class: "muted", text: "-" })]);
     }
     kids.push(h("div", { class: "card" }, [h("h2", { text: "📋 สรุปรายชื่อ" }), group("📝 ลา", "excused", "#273a8a"), group("🔄 ส่งซัพ", "sub", "#155e75"), group(open ? "❌ ขาด (ยืนยันแล้ว)" : "❌ ขาด", "absent", "#b42318")]));
